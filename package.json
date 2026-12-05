@@ -1,0 +1,23 @@
+{
+  "name": "fin",
+  "version": "0.1.0",
+  "description": "Draws humanoid outlines, then rigs and animates them: skeleton, skinned mesh, IK and a clip library, with SVG, glTF and sprite-sheet export.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "bin": {
+    "fin-rig": "cli/fin-rig.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "test": "node --test",
+    "rig": "node cli/fin-rig.js"
+  }
+}

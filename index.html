@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fin figure rigger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="app/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>Figure rigger</h1>
+    <p>Draws a humanoid outline, rigs it with bones, skin weights and IK, then animates it.</p>
+  </div>
+  <div class="make">
+    <div class="seg" id="view" role="radiogroup" aria-label="View">
+      <button type="button" role="radio" data-view="side">Side</button>
+      <button type="button" role="radio" data-view="front">Front</button>
+    </div>
+    <label class="field f-preset"><span>Preset</span><select id="preset"></select></label>
+    <label class="field f-seed"><span>Seed</span><input id="seed" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="none"></label>
+    <button type="button" class="primary" id="random" title="Random figure (R)">New figure</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="work">
+    <div class="clips" id="clips" role="tablist" aria-label="Animation clips"></div>
+    <div class="stage" id="stage">
+      <canvas id="canvas" aria-label="Animated figure. Drag the orange handles to pose it."></canvas>
+      <div class="sheet-note" id="sheet-note"></div>
+    </div>
+    <div class="transport">
+      <button type="button" class="icon" id="play" aria-label="Pause" title="Play / pause (space)"></button>
+      <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Time">
+      <output id="time">0.00 s</output>
+      <label class="field small"><span>Speed</span>
+        <select id="speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+      </label>
+    </div>
+    <div class="variations">
+      <h2>Variations <span>from this preset; pick one to keep it</span></h2>
+      <div class="vars" id="vars"></div>
+    </div>
+  </section>
+
+  <aside class="panel" id="body-panel" aria-label="Body">
+    <div class="panel-head"><h2>Body</h2><button type="button" class="link" id="reset">Reset</button></div>
+    <div id="sliders"></div>
+  </aside>
+
+  <aside class="panel" id="side-panel" aria-label="Display and export">
+    <h2>Display</h2>
+    <label class="field row"><span>Style</span><select id="style"></select></label>
+    <label class="field row"><span>Line</span><input type="range" id="line" min="0" max="3" step="0.05" value="1"></label>
+    <div class="colors">
+      <label><input type="color" id="fill" value="#ffffff"><span>Fill</span></label>
+      <label><input type="color" id="stroke" value="#16181d"><span>Line</span></label>
+    </div>
+    <div class="checks" id="overlays"></div>
+
+    <h2>Pose</h2>
+    <p class="hint">Drag an orange handle to pin a hand, foot, the hips or the head. The clip keeps playing underneath.</p>
+    <button type="button" id="clear-pose" disabled>Clear pose</button>
+
+    <h2>Export</h2>
+    <div class="exports">
+      <button type="button" data-export="png">Frame PNG</button>
+      <button type="button" data-export="svg">Animated SVG</button>
+      <button type="button" data-export="glb">glTF (.glb)</button>
+      <button type="button" data-export="json">Rig JSON</button>
+    </div>
+    <div class="sheet-opts">
+      <label class="field small"><span>Frames</span><select id="sheet-frames"><option>8</option><option selected>12</option><option>16</option><option>24</option></select></label>
+      <label class="field small"><span>Cell</span><select id="sheet-cell"><option>128</option><option selected>192</option><option>256</option></select></label>
+      <label class="field small"><span>Clips</span><select id="sheet-clips"><option value="all" selected>All</option><option value="current">Current</option></select></label>
+    </div>
+    <div class="exports">
+      <button type="button" data-export="sheet">Sprite sheet</button>
+      <button type="button" data-export="all" class="primary">Export all</button>
+    </div>
+    <p class="stats" id="stats"></p>
+  </aside>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="app/main.js"></script>
+</body>
+</html>
