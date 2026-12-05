@@ -144,6 +144,35 @@ def test_feet_stay_on_the_ground_in_every_clip(name):
         assert low > -0.002, clip
 
 
+@pytest.mark.parametrize("name", ["hooded_mage", "hooded_mage_sheet"])
+def test_arms_never_poke_through_the_cape(name):
+    for clip, depth in physics.cloth_clearance(character(name)).items():
+        assert depth > 0.002, clip
+
+
+@pytest.mark.parametrize("name", CHARACTERS)
+def test_face_winding_agrees_with_normals(name):
+    ch = character(name)
+    vn = ch.mesh.vertex_normals()
+    for f in ch.mesh.faces:
+        q = ch.mesh.verts[list(f)]
+        n = np.zeros(3)
+        for e in range(len(f)):
+            n += np.cross(q[e], q[(e + 1) % len(f)])
+        if np.linalg.norm(n) > 1e-4 * ch.height ** 2:          # not a sliver
+            assert (vn[list(f)] @ n < 0).sum() < len(f) - 1
+
+
+def test_every_humanoid_bone_carries_skin():
+    ch = character("hooded_mage_sheet")
+    total = {}
+    for w in ch.mesh.weights:
+        for k, v in w.items():
+            total[k] = total.get(k, 0.0) + v
+    for b in ("Neck", "LeftShoulder", "RightShoulder", "HoodTip3"):
+        assert total.get(b, 0.0) > 1.0, b
+
+
 @pytest.mark.parametrize("name", CHARACTERS)
 def test_joints_sit_inside_their_limbs(name):
     """Each limb pivot must be inside the skin it bends (within the limb's
@@ -186,6 +215,8 @@ def test_exported_glb(tmp_path):
     g = json.loads(raw[20:20 + n])
     assert g["asset"]["version"] == "2.0"
     assert len(g["materials"]) == 1 and len(g["skins"]) == 1
+    assert "KHR_materials_unlit" in g["materials"][0]["extensions"]
+    assert g["samplers"][0]["minFilter"] == 9728          # no mip bleed
     assert {a_["name"] for a_ in g["animations"]} == {"Walk", "Idle", "Cast"}
     for m in g["meshes"]:
         assert len(m["primitives"]) == 1

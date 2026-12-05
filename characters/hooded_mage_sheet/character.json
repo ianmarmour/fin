@@ -105,7 +105,8 @@
     ]
    ],
    "material": "ink",
-   "outline": false
+   "outline": false,
+   "segments": 14
   },
   {
    "type": "hood",
@@ -154,7 +155,7 @@
    "material": "red",
    "trim_material": "gold",
    "lining_material": "hood_lining",
-   "segments": 52,
+   "segments": 44,
    "thickness": 0.07,
    "ink_line": 0.55,
    "ink_material": "ink",
@@ -314,48 +315,61 @@
      },
      {
       "top": [
-       0.86,
-       -0.24
+       0.855,
+       -0.245
       ],
       "bottom": [
-       0.735,
-       -0.218
+       0.722,
+       -0.224
       ],
-      "width": 0.105,
+      "width": 0.118,
       "round": 1.0
      },
      {
       "top": [
-       0.832,
-       -0.264
+       0.825,
+       -0.287
       ],
       "bottom": [
-       0.748,
-       -0.252
+       0.7,
+       -0.262
       ],
-      "width": 0.085,
+      "width": 0.108,
       "round": 1.0
      },
      {
       "top": [
-       0.806,
-       -0.283
+       0.775,
+       -0.318
       ],
       "bottom": [
-       0.764,
-       -0.278
+       0.672,
+       -0.292
       ],
-      "width": 0.055,
+      "width": 0.09,
+      "round": 1.0
+     },
+     {
+      "top": [
+       0.718,
+       -0.33
+      ],
+      "bottom": [
+       0.652,
+       -0.308
+      ],
+      "width": 0.062,
       "round": 1.0
      }
     ],
     "tip": [
-     0.782,
-     -0.296
+     0.668,
+     -0.326
     ],
     "tip_joints": [
      3,
-     5
+     5,
+     6
     ]
    },
    "inner_material": "purple",
@@ -382,7 +396,13 @@
     "half_depth": 0.088
    },
    "segments": 24,
-   "tube_segments": 10
+   "tube_segments": 10,
+   "crease": {
+    "from": 0.32,
+    "to": 0.8,
+    "angle": 30,
+    "material": "ink"
+   }
   },
   {
    "type": "brooch",
@@ -393,8 +413,8 @@
    "material": "gold",
    "thickness": 0.36,
    "side": {
-    "z": 0.15,
-    "half_thickness": 0.031
+    "z": 0.126,
+    "half_thickness": 0.019
    },
    "ink_material": "ink",
    "highlight_material": "highlight",
@@ -577,9 +597,10 @@
   "parts": [
    "cape"
   ],
-  "hold": 0.07,
-  "reach": 0.19,
-  "strength": 1.0
+  "hold": 0.1,
+  "reach": 0.22,
+  "strength": 1.0,
+  "hang": 0.6
  },
  "seams": [
   {

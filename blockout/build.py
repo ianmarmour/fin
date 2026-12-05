@@ -32,6 +32,23 @@ def load_spec(char_dir):
     return spec
 
 
+def lod_spec(spec, factor=0.5):
+    """The same character with coarser loops and no outline hull or ink
+    cords: a distance LOD from the same measurements."""
+    import copy
+    spec = copy.deepcopy(spec)
+    spec["name"] += "_LOD1"
+    spec["lod"] = True
+    for p in spec["parts"]:
+        for k, default in (("segments", None), ("rings", None),
+                           ("tube_segments", None)):
+            if k in p:
+                p[k] = max(6, int(round(p[k] * factor / 2)) * 2)
+        p.pop("crease", None)
+    spec.pop("seams", None)
+    return spec
+
+
 def build(char_dir, spec=None) -> Character:
     spec = spec or load_spec(char_dir)
     a = A.analyze(os.path.join(char_dir, spec["image"]), spec["palette"],
@@ -55,12 +72,16 @@ def build(char_dir, spec=None) -> Character:
             assert len(m.weights) == len(m.verts), m.name
             built.append((m, p))
     parts.finish(ctx, [m for m, _ in built], spec)
-    for m in parts.seams(ctx, [m for m, _ in built], spec):
-        built.append((m, {"outline": False}))
+    if not spec.get("lod"):
+        for m in parts.seams(ctx, [m for m, _ in built], spec):
+            built.append((m, {"outline": False}))
+    slices = {}
     for m, p in built:
         reports[m.name] = m.report()
+        slices[m.name] = (len(whole.verts), len(whole.verts) + len(m.verts))
         whole.extend(m)
-        if ol and p.get("outline", True) and "highlight" not in m.name:
+        if ol and p.get("outline", True) and "highlight" not in m.name \
+                and not spec.get("lod"):
             outline.extend(m.hull(ol_w, skip_mats=ol.get("skip_materials", ())))
     # image units -> metres
     s = spec["height_m"] / (a.ground_y - a.top_y)
@@ -89,6 +110,8 @@ def build(char_dir, spec=None) -> Character:
     assert not missing, f"materials not defined: {missing}"
     ch = Character(spec["name"], whole, skel,
                    {k: mats[k] for k in mats if k in used},
-                   outline if ol else None, reports, a, spec["height_m"])
+                   outline if ol and not spec.get("lod") else None, reports, a,
+                   spec["height_m"])
+    ch.part_slices = slices
     ch.outline_color = A.hex_rgb(ol.get("color", "#1a0707")) / 255.0
     return ch

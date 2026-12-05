@@ -53,16 +53,22 @@ def main():
     A.debug_overlay(ch.analysis, os.path.join(out, "regions.png"))
     glb = B.export_glb(ch, out)
     like = likeness.score(ch, diff_path=os.path.join(out, "likeness.png"))
+    from .build import lod_spec
+    lod = build(args.character, lod_spec(load_spec(args.character)))
+    lod_glb = B.export_glb(lod, out)
+    os.remove(os.path.join(out, lod.name + ".blend"))
     with open(os.path.join(out, ch.name + ".physics.json"), "w") as f:
         json.dump(physics.describe(ch), f, indent=1)
     rep = ch.mesh.report()
     otris = ch.outline.report()["tris"] if ch.outline else 0
     report = {
         "name": ch.name,
-        "height_m": ch.height,
+        "height_m": round(float(ch.mesh.verts[:, 1].max()), 4),
+        "drawn_height_m": ch.height,
         "triangles": rep["tris"],
         "outline_triangles": otris,
         "total_triangles": rep["tris"] + otris,
+        "lod1_triangles": lod.mesh.report()["tris"],
         "vertices": rep["verts"],
         "materials": 1,
         "palette": sorted(ch.materials),
@@ -71,6 +77,7 @@ def main():
         "max_influences": max(len(w) for w in ch.mesh.weights),
         "likeness_front": like,
         "lowest_point_per_clip_m": physics.ground_contact(ch),
+        "limb_inside_cloth_per_clip_m": physics.cloth_clearance(ch),
         "mesh_checks": {k: rep[k] for k in (
             "nonmanifold_edges", "winding_errors", "degenerate_tris",
             "loose_verts", "open_edges")},

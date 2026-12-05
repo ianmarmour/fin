@@ -23,11 +23,12 @@ a production video game", shown as a basic rotating render.
   in orthographic front view at the same scale), `likeness_diff.png`,
   `turnaround.png` (front, 3/4, side, back, 3/4 back), `orthographic.png`
   (front, right, back, left), `high_low.png`, `wireframe.png`, and clip
-  frames `walk_q/side/back.png`, `idle_q.png`, `cast_q/side/back.png`.
+  frames `walk_q/side/back.png`, `walk_low.png` (from below the hem),
+  `idle_q/back.png` (includes a head turn), `cast_q/side/back.png`.
 - Video: `out/HoodedMageSheet/turntable.mp4` (extract frames with ffmpeg if
   you want more).
 - Asset: `out/HoodedMageSheet/HoodedMageSheet.glb`, `.blend`, `report.json`,
-  `HoodedMageSheet.physics.json`.
+  `HoodedMageSheet.physics.json`, `HoodedMageSheet_LOD1.glb`.
 - Code: `blockout/`, spec `characters/hooded_mage_sheet/character.json`,
   `README.md`, `tests/`.
 - After seeing earlier renders the requester gave art direction that

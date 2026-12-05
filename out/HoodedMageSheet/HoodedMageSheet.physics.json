@@ -50,7 +50,8 @@
    "chains": [
     [
      "HoodTip1",
-     "HoodTip2"
+     "HoodTip2",
+     "HoodTip3"
     ]
    ],
    "stiffness": 0.7,
@@ -65,7 +66,7 @@
    "shape": "capsule",
    "head": [
     0.0,
-    0.5362,
+    0.5102,
     0.0161
    ],
    "tail": [
@@ -73,7 +74,7 @@
     0.7708,
     0.0161
    ],
-   "radius": 0.1691
+   "radius": 0.1742
   },
   {
    "bone": "Chest",
@@ -88,7 +89,7 @@
     0.4382,
     -0.0092
    ],
-   "radius": 0.1438
+   "radius": 0.1418
   },
   {
    "bone": "Spine",
@@ -148,7 +149,7 @@
     0.0542,
     0.0013
    ],
-   "radius": 0.0799
+   "radius": 0.0801
   },
   {
    "bone": "RightUpperLeg",
@@ -178,7 +179,7 @@
     0.0542,
     0.0013
    ],
-   "radius": 0.0799
+   "radius": 0.0801
   },
   {
    "bone": "LeftLowerArm",
@@ -193,7 +194,7 @@
     0.2362,
     -0.004
    ],
-   "radius": 0.0967
+   "radius": 0.1066
   },
   {
    "bone": "RightLowerArm",
@@ -208,7 +209,7 @@
     0.2362,
     -0.004
    ],
-   "radius": 0.0967
+   "radius": 0.1066
   },
   {
    "bone": "LeftHand",

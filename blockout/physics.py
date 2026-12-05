@@ -87,3 +87,35 @@ def ground_contact(ch) -> dict:
                  for f in range(n))
         out[name] = round(lo, 4)
     return out
+
+
+def cloth_clearance(ch, cloth="cape", under=("hand_Left", "hand_Right",
+                                             "arm_Left", "arm_Right")) -> dict:
+    """How far the limbs stay inside the cloth that covers them, per clip:
+    the smallest distance (metres) of any limb vertex behind the nearest
+    cloth surface point, over every frame.  Negative = poking through."""
+    from .mesh import Mesh
+    sl = getattr(ch, "part_slices", {})
+    if cloth not in sl or not any(u in sl for u in under):
+        return {}
+    c0, c1 = sl[cloth]
+    faces = [f for f in ch.mesh.faces if all(c0 <= i < c1 for i in f)]
+    lining = {i for f, m in zip(ch.mesh.faces, ch.mesh.mats)
+              if "lining" in m for i in f}
+    outer = np.array([i for i in range(c0, c1) if i not in lining])
+    limb = np.concatenate([np.arange(*sl[u]) for u in under if u in sl])
+    out = {}
+    for name, (fn, n) in CLIPS.items():
+        worst = np.inf
+        for f in range(n):
+            V = rig.pose_vertices(ch.mesh, ch.skeleton, fn(f, ch.skeleton, n))
+            m = Mesh("c")
+            m.verts, m.faces = V, faces
+            N = m.vertex_normals()
+            d = V[limb][:, None] - V[outer][None]
+            k = np.linalg.norm(d, axis=2).argmin(1)
+            depth = -np.einsum("ij,ij->i", d[np.arange(len(limb)), k],
+                               N[outer][k])
+            worst = min(worst, float(depth.min()))
+        out[name] = round(worst, 4)
+    return out

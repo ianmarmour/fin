@@ -15,8 +15,9 @@ Output per character (`out/<Name>/`):
 
 | file | what |
 | --- | --- |
-| `<Name>.glb` | glTF 2.0, metres, +Y up, facing +Z. One skinned mesh + one baked ink-outline mesh, one material, one 8-px-per-swatch palette texture, humanoid skeleton, clips `Walk`, `Idle`, `Cast` |
+| `<Name>.glb` | glTF 2.0, metres, +Y up, facing +Z. One skinned mesh + one baked ink-outline mesh, one material, one 8-px-per-swatch palette texture, humanoid skeleton, clips `Walk`, `Idle`, `Cast`. Material is `KHR_materials_unlit`, palette sampled NEAREST with no mip-maps, so engines show the flat colours as drawn |
 | `<Name>.blend` | the same scene for editing |
+| `<Name>_LOD1.glb` | the same character from the same measurements with coarser loops and no ink geometry |
 | `<Name>.physics.json` | spring-bone chains (cape, hood tip) and body colliders, engine-neutral |
 | `report.json` | triangle counts, bones, mesh checks, likeness scores, lowest point per clip |
 | `likeness.png` | model's front view next to a diff against the drawing |
@@ -50,13 +51,14 @@ Output per character (`out/<Name>/`):
 7. **Check** (`likeness.py`, `physics.py`, `tests/`). The model's front view
    is rasterised and compared with the drawing (silhouette IoU, colour
    match); every clip is skinned in numpy to confirm nothing goes through
-   the floor; meshes must be closed, manifold and consistently wound.
+   the floor and no arm or hand comes through the cape; meshes must be closed, manifold and consistently wound.
 
 ## The hooded mage
 
 `characters/hooded_mage_sheet` is the character this was built for.
 
-* 5.7k triangles + 4.2k outline triangles, 41 bones, 1 material.
+* 5.7k triangles + 4.2k outline triangles (LOD1: 3.5k, no outline), 41 bones,
+  1 material.
 * Art direction from the requester is recorded in the spec as `adjust`
   (face 8 % wider; hood 7 % wider and 7 % lower so it drapes). Without it
   the front view scores IoU 0.98 / colour 0.92 against the drawing (a test
@@ -85,4 +87,8 @@ character with no cape, visible arms and a side view measured from an image
 * No facial rig, no fingers, no LODs. Cloth is bone-driven; the physics
   file describes spring chains and colliders but simulation is the
   engine's job.
-* Clips are procedural demonstrations of the rig, not hand animation.
+* Clips are procedural demonstrations of the rig, not hand animation. In
+  `Cast` the arms lift the cloak from underneath; they never leave it.
+* UVs point at palette swatches. A painted texture would need an unwrap.
+* Likeness is measured from the front only; there is no side or back
+  drawing on disk to measure against.

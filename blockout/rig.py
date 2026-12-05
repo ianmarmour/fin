@@ -65,6 +65,9 @@ class Skeleton:
         children = {}
         for b in self.bones.values():
             children.setdefault(b.parent, []).append(b)
+        root = self.bones["Root"]
+        if root.tail is None:             # the root stands square on the floor
+            root.tail = root.head + np.array([0, min_len, 0])
         for b in self.bones.values():
             if b.tail is None:
                 kids = children.get(b.name, [])

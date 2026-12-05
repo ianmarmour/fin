@@ -1,10 +1,12 @@
 {
  "name": "HoodedMageSheet",
- "height_m": 1.0,
- "triangles": 5702,
- "outline_triangles": 4102,
- "total_triangles": 9804,
- "vertices": 2881,
+ "height_m": 0.9749,
+ "drawn_height_m": 1.0,
+ "triangles": 5746,
+ "outline_triangles": 4222,
+ "total_triangles": 9968,
+ "lod1_triangles": 3482,
+ "vertices": 2907,
  "materials": 1,
  "palette": [
   "gold",
@@ -25,6 +27,7 @@
   "Head",
   "HoodTip1",
   "HoodTip2",
+  "HoodTip3",
   "CapeA_L1",
   "CapeA_L2",
   "CapeB_L1",
@@ -65,13 +68,18 @@
  },
  "max_influences": 4,
  "likeness_front": {
-  "silhouette_iou": 0.9510123094948337,
-  "colour_match": 0.8896302338889363
+  "silhouette_iou": 0.9529737582856624,
+  "colour_match": 0.8872560359417043
  },
  "lowest_point_per_clip_m": {
-  "Walk": 0.0028,
-  "Idle": 0.0028,
-  "Cast": 0.0028
+  "Walk": -0.0013,
+  "Idle": 0.0,
+  "Cast": 0.0
+ },
+ "limb_inside_cloth_per_clip_m": {
+  "Walk": 0.0239,
+  "Idle": 0.0243,
+  "Cast": 0.0126
  },
  "mesh_checks": {
   "nonmanifold_edges": 0,
@@ -93,37 +101,37 @@
    "quads": 240
   },
   "eye0": {
-   "verts": 82,
-   "faces": 100,
-   "tris": 160,
+   "verts": 58,
+   "faces": 70,
+   "tris": 112,
    "open_edges": 0,
    "nonmanifold_edges": 0,
    "winding_errors": 0,
    "degenerate_tris": 0,
    "loose_verts": 0,
-   "quads": 60
+   "quads": 42
   },
   "eye1": {
-   "verts": 82,
-   "faces": 100,
-   "tris": 160,
+   "verts": 58,
+   "faces": 70,
+   "tris": 112,
    "open_edges": 0,
    "nonmanifold_edges": 0,
    "winding_errors": 0,
    "degenerate_tris": 0,
    "loose_verts": 0,
-   "quads": 60
+   "quads": 42
   },
   "hood": {
-   "verts": 815,
-   "faces": 868,
-   "tris": 1626,
+   "verts": 771,
+   "faces": 814,
+   "tris": 1538,
    "open_edges": 0,
    "nonmanifold_edges": 0,
    "winding_errors": 0,
    "degenerate_tris": 0,
    "loose_verts": 0,
-   "quads": 758
+   "quads": 724
   },
   "scarf": {
    "verts": 240,
@@ -181,26 +189,26 @@
    "quads": 96
   },
   "leg_Left": {
-   "verts": 110,
-   "faces": 120,
-   "tris": 216,
+   "verts": 146,
+   "faces": 156,
+   "tris": 288,
    "open_edges": 0,
    "nonmanifold_edges": 0,
    "winding_errors": 0,
    "degenerate_tris": 0,
    "loose_verts": 0,
-   "quads": 96
+   "quads": 132
   },
   "leg_Right": {
-   "verts": 110,
-   "faces": 120,
-   "tris": 216,
+   "verts": 146,
+   "faces": 156,
+   "tris": 288,
    "open_edges": 0,
    "nonmanifold_edges": 0,
    "winding_errors": 0,
    "degenerate_tris": 0,
    "loose_verts": 0,
-   "quads": 96
+   "quads": 132
   },
   "arm_Left": {
    "verts": 72,
@@ -257,6 +265,28 @@
    "loose_verts": 0,
    "quads": 87
   },
+  "scarf_crease_L_0": {
+   "verts": 23,
+   "faces": 24,
+   "tris": 42,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "winding_errors": 0,
+   "degenerate_tris": 0,
+   "loose_verts": 0,
+   "quads": 18
+  },
+  "scarf_crease_R_0": {
+   "verts": 23,
+   "faces": 24,
+   "tris": 42,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "winding_errors": 0,
+   "degenerate_tris": 0,
+   "loose_verts": 0,
+   "quads": 18
+  },
   "seam_scarf_hood_0": {
    "verts": 61,
    "faces": 63,
@@ -280,5 +310,5 @@
    "quads": 63
   }
  },
- "glb_bytes": 470248
+ "glb_bytes": 480744
 }

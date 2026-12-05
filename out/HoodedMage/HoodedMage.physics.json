@@ -64,7 +64,7 @@
    "shape": "capsule",
    "head": [
     0.0,
-    0.5362,
+    0.5102,
     0.0
    ],
    "tail": [
@@ -72,7 +72,7 @@
     0.7708,
     0.0
    ],
-   "radius": 0.16
+   "radius": 0.1619
   },
   {
    "bone": "Chest",
@@ -87,7 +87,7 @@
     0.4382,
     0.0
    ],
-   "radius": 0.1406
+   "radius": 0.142
   },
   {
    "bone": "Spine",
@@ -147,7 +147,7 @@
     0.0542,
     0.0
    ],
-   "radius": 0.0648
+   "radius": 0.0683
   },
   {
    "bone": "RightUpperLeg",
@@ -177,7 +177,7 @@
     0.0542,
     0.0
    ],
-   "radius": 0.0648
+   "radius": 0.0683
   },
   {
    "bone": "LeftLowerArm",
@@ -192,7 +192,7 @@
     0.2362,
     0.0
    ],
-   "radius": 0.0989
+   "radius": 0.1113
   },
   {
    "bone": "RightLowerArm",
@@ -207,7 +207,7 @@
     0.2362,
     0.0
    ],
-   "radius": 0.0989
+   "radius": 0.1113
   },
   {
    "bone": "LeftHand",

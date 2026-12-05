@@ -1,10 +1,12 @@
 {
  "name": "Scout",
- "height_m": 1.0,
- "triangles": 2448,
- "outline_triangles": 2128,
- "total_triangles": 4576,
- "vertices": 1246,
+ "height_m": 1.0055,
+ "drawn_height_m": 1.0,
+ "triangles": 2640,
+ "outline_triangles": 2320,
+ "total_triangles": 4960,
+ "lod1_triangles": 2640,
+ "vertices": 1342,
  "materials": 1,
  "palette": [
   "cream",
@@ -44,16 +46,17 @@
   "Idle": 48,
   "Cast": 48
  },
- "max_influences": 3,
+ "max_influences": 4,
  "likeness_front": {
-  "silhouette_iou": 0.9826575535718629,
+  "silhouette_iou": 0.9848039096501252,
   "colour_match": 0.9906932162513141
  },
  "lowest_point_per_clip_m": {
-  "Walk": 0.0059,
-  "Idle": 0.0059,
-  "Cast": 0.0059
+  "Walk": -0.0013,
+  "Idle": -0.0,
+  "Cast": -0.0
  },
+ "limb_inside_cloth_per_clip_m": {},
  "mesh_checks": {
   "nonmanifold_edges": 0,
   "winding_errors": 0,
@@ -118,26 +121,26 @@
    "quads": 272
   },
   "leg_Left": {
-   "verts": 110,
-   "faces": 120,
-   "tris": 216,
+   "verts": 158,
+   "faces": 168,
+   "tris": 312,
    "open_edges": 0,
    "nonmanifold_edges": 0,
    "winding_errors": 0,
    "degenerate_tris": 0,
    "loose_verts": 0,
-   "quads": 96
+   "quads": 144
   },
   "leg_Right": {
-   "verts": 110,
-   "faces": 120,
-   "tris": 216,
+   "verts": 158,
+   "faces": 168,
+   "tris": 312,
    "open_edges": 0,
    "nonmanifold_edges": 0,
    "winding_errors": 0,
    "degenerate_tris": 0,
    "loose_verts": 0,
-   "quads": 96
+   "quads": 144
   },
   "arm_Left": {
    "verts": 82,
@@ -184,5 +187,5 @@
    "quads": 40
   }
  },
- "glb_bytes": 201404
+ "glb_bytes": 213476
 }

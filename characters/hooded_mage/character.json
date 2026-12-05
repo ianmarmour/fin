@@ -102,7 +102,8 @@
     ]
    ],
    "material": "ink",
-   "outline": false
+   "outline": false,
+   "segments": 14
   },
   {
    "type": "hood",
@@ -151,7 +152,7 @@
    "material": "red",
    "trim_material": "gold",
    "lining_material": "hood_lining",
-   "segments": 52,
+   "segments": 44,
    "rim_z": 1.02,
    "widest_z": -0.05,
    "back_z": 1.4,
@@ -182,7 +183,13 @@
    "material": "red",
    "depth": 0.85,
    "segments": 24,
-   "tube_segments": 10
+   "tube_segments": 10,
+   "crease": {
+    "from": 0.32,
+    "to": 0.8,
+    "angle": 30,
+    "material": "ink"
+   }
   },
   {
    "type": "brooch",
@@ -294,9 +301,10 @@
   "parts": [
    "cape"
   ],
-  "hold": 0.07,
-  "reach": 0.19,
-  "strength": 1.0
+  "hold": 0.1,
+  "reach": 0.22,
+  "strength": 1.0,
+  "hang": 0.6
  },
  "seams": [
   {

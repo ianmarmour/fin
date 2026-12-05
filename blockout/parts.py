@@ -91,7 +91,7 @@ def head(ctx, p):
         cz = (zf + zb) / 2
     c = np.array([0.0, float(ctx.Y(cy)), cz])
     seg, rings = p.get("segments", 20), p.get("rings", 10)
-    ctx.skel.add("Head", [0, c[1] - b * 0.8, c[2] * 0.4],
+    ctx.skel.add("Head", [0, c[1] - b, c[2] * 0.4],
                  tail=[0, c[1] + b, c[2] * 0.4])
 
     def half(y):                          # the plain ellipsoid
@@ -185,6 +185,10 @@ def hood(ctx, p):
     ink = p.get("ink_line", 0.0) * ctx.a.ink_width
     Ti = np.minimum(T + ink / 2, T + (S - T) * 0.45)   # ink band straddles
     Tg = np.maximum(T - ink / 2, O + (T - O) * 0.55)   # the drawn trim edge
+    # keep the rings strictly nested, or a pinched corner folds over itself
+    Tg = np.minimum(Tg, S - 3.0)
+    Ti = np.clip(Ti, Tg + 1.0, S - 1.0)
+    O = np.minimum(O, Tg - 1.5)
     cosd = np.cos(ang)
     side = p.get("side")
     shear = None
@@ -282,14 +286,16 @@ def hood(ctx, p):
         m = P.loft("hood", rings, mats, cap_start=tipp,
                    cap_end=(0, c2[0], c2[1] + th), cap_end_mat=deep)
         cs = [np.array([0, c[0], c[1]]) for _, c in sts]
-        k1, k2 = side.get("tip_joints", [len(cs) // 2, len(cs) - 2])
-        ctx.skel.add("HoodTip1", cs[k1], parent="Head")
-        ctx.skel.add("HoodTip2", cs[k2], parent="HoodTip1", tail=tipp)
-        rig.chain(m, [("Head", cs[0]), ("HoodTip1", cs[k1]),
-                      ("HoodTip2", cs[k2])],
-                  blend=0.45 * np.linalg.norm(cs[k2] - cs[k1]))
+        ks = side.get("tip_joints", [len(cs) // 2, len(cs) - 2])
+        chain = [("Head", cs[0])]
+        for q, k_ in enumerate(ks):
+            nm = f"HoodTip{q + 1}"
+            ctx.skel.add(nm, cs[k_], parent=chain[-1][0] if q else "Head",
+                         tail=tipp if q == len(ks) - 1 else None)
+            chain.append((nm, cs[k_]))
+        rig.chain(m, chain, blend=0.45 * np.linalg.norm(cs[ks[1]] - cs[ks[0]]))
         # everything in front of the first station is the rigid bulb
-        zc = cs[k1 - 1][2] if k1 > 0 else cs[0][2]
+        zc = cs[ks[0] - 1][2] if ks[0] > 0 else cs[0][2]
         for i, v in enumerate(m.verts):
             if v[2] > zc:
                 m.weights[i] = {"Head": 1.0}
@@ -354,12 +360,24 @@ def hood(ctx, p):
     if adj:
         m.verts = art(m.verts)
         tip = art(tip)
-        for bn in ("HoodTip", "HoodTip1", "HoodTip2"):
+        for bn in [b_ for b_ in ctx.skel.bones if b_.startswith("HoodTip")]:
             if bn in ctx.skel.bones:
                 bb = ctx.skel.bones[bn]
                 bb.head = art(bb.head)
                 if bb.tail is not None:
                     bb.tail = art(bb.tail)
+    # the skirt of the hood lies on the shoulders: it follows the neck as
+    # much as the head, so a head turn does not swing it through the collar
+    y_lo = float(m.verts[:, 1].min())
+    for i, v in enumerate(m.verts):
+        f = 0.6 * float(rig.smoothstep(cy - 0.3 * hr[1] - v[1], 0,
+                                       max(cy - 0.3 * hr[1] - y_lo, 1e-6)))
+        hw_ = m.weights[i].get("Head", 0.0)
+        if f * hw_ > 1e-4:
+            w = dict(m.weights[i])
+            w["Head"] = hw_ * (1 - f)
+            w["Neck"] = w.get("Neck", 0.0) + hw_ * f
+            m.weights[i] = w
     out.append(m)
     ctx.m["hood"] = dict(apex=tip)
     return out
@@ -417,6 +435,34 @@ def scarf(ctx, p):
     m = P.swept_ring("scarf", path, rad, p["material"],
                      p.get("tube_segments", 10))
     out = [rig.rigid(m, p.get("bone", "Chest"))]
+    # the drawn fold line on each lobe, running out from the clasp
+    cr = p.get("crease")
+    if cr:
+        ctr = path.mean(0)
+        phi = np.radians(cr.get("angle", 25))
+        for sgn in (1, -1):
+            pts, nrm = [], []
+            for x_ in np.linspace(cr.get("from", 0.3), cr.get("to", 0.8), 9):
+                t_ = sgn * np.arcsin(np.clip(x_ * a_out / Apath, -1, 1))
+                k_ = np.argmin(np.abs(np.angle(np.exp(1j * (th - t_)))))
+                o_ = path[k_] - ctr
+                o_[1] = 0
+                o_ /= np.linalg.norm(o_)
+                n_ = o_ * np.cos(phi) + np.array([0, np.sin(phi), 0])
+                base = np.array([Apath * np.sin(t_), path[k_][1],
+                                 zc + zd * np.cos(t_)])
+                pts.append(base + n_ * rad[k_])
+                nrm.append(n_)
+            ctx.m.setdefault("cords", []).append(dict(
+                name=f"scarf_crease_{'L' if sgn > 0 else 'R'}", on=m,
+                material=cr.get("material", "ink"),
+                lines=[(np.array(pts), np.array(nrm))], art=lambda v: v,
+                width=cr.get("width", 0.4)))
+    for i, v in enumerate(m.verts):      # the top of the roll turns with the neck
+        f = 0.5 * float(rig.smoothstep(v[1], cy_side - 0.5 * r_side,
+                                       cy_side + r_side))
+        m.weights[i] = {"Chest": 1 - f, "Neck": f} if f > 1e-4 \
+            else {"Chest": 1.0}
     ctx.m["scarf"] = dict(A=Apath, r=r_side, cy=cy_side,
                           front=np.array([0, np.interp(0, xs, cy), zc + zd]),
                           zc=zc, zd=zd,
@@ -727,8 +773,9 @@ def legs(ctx, p):
     kb, ab = fr["knee"], fr["ankle"]
     d = p.get("joint_loop_spacing", 0.09)
     vs = sorted([-p["socket"], 0.05, kb - d, kb, kb + d, ab - d, ab, ab + d,
-                 0.93, 0.975, 0.995])
-    vs = [v for i, v in enumerate(vs) if i == 0 or v - vs[i - 1] > 0.025]
+                 0.9, 0.94, 0.97, 0.99, 1.0])
+    vs = [v for i, v in enumerate(vs) if i == 0 or v - vs[i - 1] > 0.025
+          or v > 0.93]
     out = []
     for side, sgn in (("Left", 1), ("Right", -1)):
         st = []
@@ -755,6 +802,16 @@ def legs(ctx, p):
                      tail=[sgn * xa, ya * 0.3, zc0 + zd0])
         rig.chain(m, [(f"{side}UpperLeg", hip), (f"{side}LowerLeg", knee),
                       (f"{side}Foot", ankle)], blend=d * L * 1.2)
+        # everything below the ankle is foot, heel included (the chain's
+        # hand-over runs along the foot bone, which points forward)
+        for i, v in enumerate(m.verts):
+            f = float(1 - rig.smoothstep(v[1], ya * 0.75, ya * 1.15))
+            sh = m.weights[i].get(f"{side}LowerLeg", 0.0)
+            if f * sh > 1e-4:
+                w = dict(m.weights[i])
+                w[f"{side}LowerLeg"] = sh * (1 - f)
+                w[f"{side}Foot"] = w.get(f"{side}Foot", 0.0) + sh * f
+                m.weights[i] = w
         # the toe cap sticks out in front of the shin: it belongs to the
         # foot however high it sits, or a knee bend drags it through the floor
         zs, ds = zspan(at(kb)[2], yk)
@@ -762,7 +819,7 @@ def legs(ctx, p):
         for i, v in enumerate(m.verts):
             f = float(rig.smoothstep(v[2], shin_front - 0.1 * ds,
                                      shin_front + 0.25 * ds))
-            f *= float(1 - rig.smoothstep(v[1], ya * 1.1, ya * 1.5))
+            f *= float(1 - rig.smoothstep(v[1], 0.6 * yk + 0.4 * ya, yk))
             if f > 1e-4:
                 w = {k_: v_ * (1 - f) for k_, v_ in m.weights[i].items()}
                 w[f"{side}Foot"] = w.get(f"{side}Foot", 0.0) + f
@@ -818,6 +875,13 @@ def arms(ctx, p):
         ctx.skel.add(f"{side}Hand", Hn, tail=Hn + d * r * 2.2)
         rig.chain(m, [(f"{side}UpperArm", S), (f"{side}LowerArm", E),
                       (f"{side}Hand", Hn)], blend=sp * L * 1.2)
+        for i, v in enumerate(m.verts):  # the shoulder carries the arm's root
+            f = 0.5 * float(1 - rig.smoothstep(np.linalg.norm(v - S),
+                                               0.5 * r, 2.5 * r))
+            if f > 1e-4:
+                w = {k_: v_ * (1 - f) for k_, v_ in m.weights[i].items()}
+                w[f"{side}Shoulder"] = f
+                m.weights[i] = w
         hand = P.ellipsoid(f"hand_{side}", Hn + d * r * 0.9,
                            (r * 1.2, r * 1.3, r * 1.2), p["hand_material"],
                            p.get("segments", 10), 6)
@@ -1033,7 +1097,7 @@ def seams(ctx, meshes, spec):
         if length < 8 * r:
             return
         path = smooth(pts + bis * r * sm.get("lift", 1.2), closed,
-                      sm.get("smooth", 4))
+                      sm.get("smooth", 8))
         n_ = int(np.clip(length / (sm.get("spacing", 3.0) * r), 6,
                          sm.get("points", 30)))
         path = resample(path, n_)
@@ -1047,10 +1111,10 @@ def seams(ctx, meshes, spec):
         m.weights = [dict(a.weights[q]) for q in d.argmin(1)]
         out.append(m)
     for c in ctx.m.get("cords", []):                 # asked for by builders
-        r = 0.5 * ctx.a.ink_width
+        r = c.get("width", 0.5) * ctx.a.ink_width
         for i, (pts, nrm) in enumerate(c["lines"]):
             cord(f"{c['name']}_{i}", c["on"], c["art"](pts), nrm,
-                 dict(material=c["material"], lift=0.6), r)
+                 dict(material=c["material"], lift=0.6, smooth=2), r)
     for sm in spec.get("seams", []):
         a = by[sm["on"]]
         r = sm.get("width", 0.5) * ctx.a.ink_width

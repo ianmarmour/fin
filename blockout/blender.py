@@ -144,6 +144,13 @@ def export_glb(ch, out_dir, sharp_angle=50.0):
             pb.rotation_quaternion = Quaternion()
             pb.location = Vector()
 
+    # leave the scene in its rest pose: tracks muted (the exporter solos
+    # each in turn), frame 0, so joint nodes carry the bind pose
+    for tr in rig.animation_data.nla_tracks:
+        tr.mute = True
+    bpy.context.scene.frame_set(0)
+    bpy.context.view_layer.update()
+
     os.makedirs(out_dir, exist_ok=True)
     glb = os.path.join(out_dir, ch.name + ".glb")
     bpy.ops.wm.save_as_mainfile(
@@ -157,7 +164,36 @@ def export_glb(ch, out_dir, sharp_angle=50.0):
         export_optimize_animation_size=True,
         export_optimize_animation_keep_anim_armature=False,
         export_image_format="AUTO")
+    b1 = os.path.join(out_dir, ch.name + ".blend1")
+    if os.path.exists(b1):
+        os.remove(b1)
+    _finish_glb(glb)
     return glb
+
+
+def _finish_glb(path):
+    """Two things the exporter has no switch for: sample the palette with
+    no filtering or mip-maps (swatches must never bleed), and mark the
+    material unlit (KHR_materials_unlit) so engines show the drawing's flat
+    colours without a custom shader."""
+    import json
+    import struct
+    raw = open(path, "rb").read()
+    n = struct.unpack("<I", raw[12:16])[0]
+    g = json.loads(raw[20:20 + n])
+    rest = raw[20 + n:]
+    for sm in g.get("samplers", []):
+        sm["magFilter"] = sm["minFilter"] = 9728          # NEAREST
+        sm["wrapS"] = sm["wrapT"] = 33071                 # CLAMP_TO_EDGE
+    for m in g.get("materials", []):
+        m.setdefault("extensions", {})["KHR_materials_unlit"] = {}
+    used = set(g.get("extensionsUsed", [])) | {"KHR_materials_unlit"}
+    g["extensionsUsed"] = sorted(used)
+    js = json.dumps(g, separators=(",", ":")).encode()
+    js += b" " * (-len(js) % 4)
+    out = b"glTF" + struct.pack("<II", 2, 12 + 8 + len(js) + len(rest)) + \
+        struct.pack("<I", len(js)) + b"JSON" + js + rest
+    open(path, "wb").write(out)
 
 
 # ------------------------------------------------------------------ render

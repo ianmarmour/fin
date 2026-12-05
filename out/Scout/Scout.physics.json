@@ -10,7 +10,7 @@
    "shape": "capsule",
    "head": [
     0.0,
-    0.6451,
+    0.6056,
     0.0024
    ],
    "tail": [
@@ -93,7 +93,7 @@
     0.0376,
     0.0
    ],
-   "radius": 0.056
+   "radius": 0.0553
   },
   {
    "bone": "RightUpperLeg",
@@ -123,7 +123,7 @@
     0.0376,
     0.0
    ],
-   "radius": 0.056
+   "radius": 0.0553
   },
   {
    "bone": "LeftLowerArm",

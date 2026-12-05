@@ -53,10 +53,14 @@ for clip, frames in (("Walk", (0, 3, 6, 9, 12, 15, 18, 21)),
                      ("Idle", (0, 8, 16, 24, 32, 40)),
                      ("Cast", (0, 8, 14, 20, 28, 36, 42, 47))):
     for tag, yaw in (("q", -35), ("side", -90), ("back", 150)):
-        if clip == "Idle" and tag != "q":
+        if clip == "Idle" and tag == "side":
             continue
         strip(f"{clip.lower()}_{tag}",
               [shot(f"_{clip}{tag}{f}", yaw, 6, clip, f) for f in frames])
+
+# legs under the cape: the walk seen from below the hem
+strip("walk_low", [shot(f"_wl{f}", -60, -22, "Walk", f)
+                   for f in (0, 3, 6, 9, 12, 15, 18, 21)])
 
 # the drawing next to the model seen the same way (orthographic front)
 spec = load_spec(char_dir)
