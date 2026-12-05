@@ -19,14 +19,22 @@ a production video game", shown as a basic rotating render.
   a round brooch at the front, the cape hangs as a cone with a gold front
   edge and hem band, and the legs are short boots with a small toe. From the
   back: plain hood, scarf, cape with a gold hem band, two legs.
-- Review images: `out/judge/` - `reference_vs_front.png`, `turnaround.png`
-  (front, 3/4, side, back, 3/4 back), `top_down.png`, `low.png`,
-  `walk_frames.png` (8 frames of the walk clip), `wireframe.png`.
+- Review images: `out/judge/` - `reference_vs_front.png` (drawing, model
+  in orthographic front view at the same scale), `likeness_diff.png`,
+  `turnaround.png` (front, 3/4, side, back, 3/4 back), `orthographic.png`
+  (front, right, back, left), `high_low.png`, `wireframe.png`, and clip
+  frames `walk_q/side/back.png`, `idle_q.png`, `cast_q/side/back.png`.
 - Video: `out/HoodedMageSheet/turntable.mp4` (extract frames with ffmpeg if
   you want more).
-- Asset: `out/HoodedMageSheet/HoodedMageSheet.glb`, `.blend`, `report.json`.
+- Asset: `out/HoodedMageSheet/HoodedMageSheet.glb`, `.blend`, `report.json`,
+  `HoodedMageSheet.physics.json`.
 - Code: `blockout/`, spec `characters/hooded_mage_sheet/character.json`,
   `README.md`, `tests/`.
+- After seeing earlier renders the requester gave art direction that
+  departs from the drawing: the face ("mask") should be almond shaped and a
+  bit wider, sitting as a head under the hood rather than filling it, and
+  the hood a bit less tall and wider, "like it's draping". They also said a
+  second character is not wanted; judge the mage.
 You may run anything read-only: python (numpy, bpy, PIL are installed), the
 tests, your own renders or mesh/rig inspections written to a temp folder.
 Do NOT modify files under /home/user/fin.

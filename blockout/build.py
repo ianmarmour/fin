@@ -32,9 +32,10 @@ def load_spec(char_dir):
     return spec
 
 
-def build(char_dir) -> Character:
-    spec = load_spec(char_dir)
-    a = A.analyze(os.path.join(char_dir, spec["image"]), spec["palette"])
+def build(char_dir, spec=None) -> Character:
+    spec = spec or load_spec(char_dir)
+    a = A.analyze(os.path.join(char_dir, spec["image"]), spec["palette"],
+                  edge=spec.get("outline", {}).get("width", 0.5))
     skel = rig.Skeleton()
     side_views = {}
     for name, v in spec.get("views", {}).items():
@@ -48,14 +49,19 @@ def build(char_dir) -> Character:
     reports = {}
     ol = spec.get("outline", {})
     ol_w = ol.get("width", 0.5) * a.ink_width
+    built = []
     for p in spec["parts"]:
         for m in parts.BUILDERS[p["type"]](ctx, p):
-            rep = m.report()
             assert len(m.weights) == len(m.verts), m.name
-            reports[m.name] = rep
-            whole.extend(m)
-            if ol and p.get("outline", True):
-                outline.extend(m.hull(ol_w))
+            built.append((m, p))
+    parts.finish(ctx, [m for m, _ in built], spec)
+    for m in parts.seams(ctx, [m for m, _ in built], spec):
+        built.append((m, {"outline": False}))
+    for m, p in built:
+        reports[m.name] = m.report()
+        whole.extend(m)
+        if ol and p.get("outline", True) and "highlight" not in m.name:
+            outline.extend(m.hull(ol_w, skip_mats=ol.get("skip_materials", ())))
     # image units -> metres
     s = spec["height_m"] / (a.ground_y - a.top_y)
     whole.verts *= s

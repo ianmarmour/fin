@@ -34,15 +34,23 @@
   },
   "hood_lining": {
    "color": "#2a0b12"
+  },
+  "highlight": {
+   "color": "#ffeeae"
   }
  },
  "outline": {
-  "width": 0.5,
-  "color": "#1a0707"
+  "width": 0.9,
+  "color": "#1a0707",
+  "skip_materials": [
+   "red_lining",
+   "hood_lining"
+  ]
  },
  "parts": [
   {
    "type": "head",
+   "crown": "as_drawn",
    "region": [
     [
      626,
@@ -77,11 +85,15 @@
      512
     ]
    ],
-   "side_front_z": 0.198
+   "side_front_z": 0.17,
+   "segments": 24,
+   "rings": 12,
+   "adjust": {
+    "width": 1.08
+   }
   },
   {
    "type": "eyes",
-   "outline": false,
    "regions": [
     [
      557,
@@ -92,7 +104,8 @@
      457
     ]
    ],
-   "material": "ink"
+   "material": "ink",
+   "outline": false
   },
   {
    "type": "hood",
@@ -141,7 +154,7 @@
    "material": "red",
    "trim_material": "gold",
    "lining_material": "hood_lining",
-   "segments": 48,
+   "segments": 52,
    "thickness": 0.07,
    "ink_line": 0.55,
    "ink_material": "ink",
@@ -250,44 +263,105 @@
       -0.054
      ]
     ],
-    "tip": {
-     "spine": [
-      [
-       0.93,
-       -0.1
+    "stations": [
+     {
+      "top": [
+       0.985,
+       -0.105
       ],
-      [
-       0.895,
-       -0.16
+      "bottom": [
+       0.508,
+       -0.11
       ],
-      [
-       0.85,
-       -0.22
+      "width": 0.27,
+      "round": 0.15
+     },
+     {
+      "top": [
+       0.955,
+       -0.15
       ],
-      [
-       0.8,
-       -0.262
+      "bottom": [
+       0.52,
+       -0.168
       ],
-      [
-       0.762,
+      "width": 0.235,
+      "round": 0.3
+     },
+     {
+      "top": [
+       0.922,
+       -0.186
+      ],
+      "bottom": [
+       0.56,
+       -0.222
+      ],
+      "width": 0.19,
+      "round": 0.5
+     },
+     {
+      "top": [
+       0.89,
+       -0.215
+      ],
+      "bottom": [
+       0.64,
+       -0.245
+      ],
+      "width": 0.15,
+      "round": 0.75
+     },
+     {
+      "top": [
+       0.86,
+       -0.24
+      ],
+      "bottom": [
+       0.735,
+       -0.218
+      ],
+      "width": 0.105,
+      "round": 1.0
+     },
+     {
+      "top": [
+       0.832,
+       -0.264
+      ],
+      "bottom": [
+       0.748,
+       -0.252
+      ],
+      "width": 0.085,
+      "round": 1.0
+     },
+     {
+      "top": [
+       0.806,
        -0.283
-      ]
-     ],
-     "thickness": [
-      0.05,
-      0.062,
-      0.06,
-      0.052,
-      0.03
-     ],
-     "width": [
-      0.1,
-      0.125,
-      0.115,
-      0.09,
-      0.045
-     ]
-    }
+      ],
+      "bottom": [
+       0.764,
+       -0.278
+      ],
+      "width": 0.055,
+      "round": 1.0
+     }
+    ],
+    "tip": [
+     0.782,
+     -0.296
+    ],
+    "tip_joints": [
+     3,
+     5
+    ]
+   },
+   "inner_material": "purple",
+   "adjust": {
+    "width": 1.07,
+    "height": 0.93
    }
   },
   {
@@ -306,7 +380,9 @@
    "side": {
     "center_z": -0.014,
     "half_depth": 0.088
-   }
+   },
+   "segments": 24,
+   "tube_segments": 10
   },
   {
    "type": "brooch",
@@ -317,9 +393,12 @@
    "material": "gold",
    "thickness": 0.36,
    "side": {
-    "z": 0.157,
+    "z": 0.15,
     "half_thickness": 0.031
-   }
+   },
+   "ink_material": "ink",
+   "highlight_material": "highlight",
+   "segments": 20
   },
   {
    "type": "cape",
@@ -370,14 +449,19 @@
      0.125
     ],
     [
-     0.42,
-     -0.135,
-     0.1
+     0.4,
+     -0.14,
+     0.105
     ],
     [
-     0.475,
-     -0.1,
+     0.44,
+     -0.105,
      0.07
+    ],
+    [
+     0.5,
+     -0.09,
+     0.05
     ]
    ]
   },
@@ -444,10 +528,10 @@
     ]
    ],
    "material": "purple",
-   "socket": 0.45,
+   "socket": 0.75,
    "joints": {
-    "knee": 0.42,
-    "ankle": 0.8
+    "knee": -0.05,
+    "ankle": 0.52
    },
    "side_profile": [
     [
@@ -475,17 +559,37 @@
      -0.092,
      0.093
     ]
-   ]
+   ],
+   "_note": "The visible leg is a boot: the knee sits at the tunic hem, the ankle half-way down the boot."
   },
   {
    "type": "arms",
    "material": "purple",
    "hand_material": "skin",
-   "radius": 0.48,
+   "radius": 0.58,
    "shoulder_drop": 0.14,
    "hand_height": 0.3,
    "hand_out": 0.55
   }
  ],
- "_comment": "Front + side model sheet. Widths are measured from front.webp. The side view was not available as a file, so every 'side*' entry below is a hand-traced profile of it (fractions of height: Y up from the ground, Z forward from the leg axis). Replace a traced profile with {\"view\": \"side\", \"regions\": [[x, y], ...]} once side.webp is in this folder."
+ "_comment": "Front + side model sheet. Widths are measured from front.webp. The side view was not available as a file, so every 'side*' entry below is a hand-traced profile of it (fractions of height: Y up from the ground, Z forward from the leg axis). Replace a traced profile with {\"view\": \"side\", \"regions\": [[x, y], ...]} once side.webp is in this folder.",
+ "drape_over_arms": {
+  "parts": [
+   "cape"
+  ],
+  "hold": 0.07,
+  "reach": 0.19,
+  "strength": 1.0
+ },
+ "seams": [
+  {
+   "on": "scarf",
+   "against": [
+    "hood",
+    "cape"
+   ],
+   "material": "ink",
+   "width": 0.5
+  }
+ ]
 }

@@ -1,76 +1,88 @@
 # blockout
 
-Turns flat-shaded 2D character drawings into rigged, animated, game-ready 3D
-models (`.glb` + `.blend`) by blocking the figure out from primitive forms,
-the way a character artist does.
+Turns a flat 2D drawing of a stylised humanoid into a rigged, animated,
+game-ready 3D model, the way an artist blocks a figure out: every body part
+is one primitive (ellipsoid, lofted tube, swept ring, lathe, dome, cone
+shell), measured from the drawing, with a joint wherever the figure bends.
 
-```bash
-pip install -r requirements.txt
-python -m blockout build characters/hooded_mage_sheet   # -> out/HoodedMageSheet/
-python -m blockout regions characters/hooded_mage_sheet # number the shapes in a drawing
+```
+python -m blockout build characters/hooded_mage_sheet     # -> out/HoodedMageSheet/
+python -m blockout regions characters/hooded_mage_sheet   # number the shapes in a drawing
 python -m pytest tests
 ```
 
-`build` writes the model, a `.blend` with quads intact, `report.json`
-(triangle counts, bones, mesh checks), and a turntable video rendered from the
-exported `.glb` itself.
+Output per character (`out/<Name>/`):
+
+| file | what |
+| --- | --- |
+| `<Name>.glb` | glTF 2.0, metres, +Y up, facing +Z. One skinned mesh + one baked ink-outline mesh, one material, one 8-px-per-swatch palette texture, humanoid skeleton, clips `Walk`, `Idle`, `Cast` |
+| `<Name>.blend` | the same scene for editing |
+| `<Name>.physics.json` | spring-bone chains (cape, hood tip) and body colliders, engine-neutral |
+| `report.json` | triangle counts, bones, mesh checks, likeness scores, lowest point per clip |
+| `likeness.png` | model's front view next to a diff against the drawing |
+| `turntable.mp4/.gif` | rest pose turn, walk turn, idle, cast |
+| `regions.png` | what the analyser saw |
 
 ## How it works
 
-1. **Read the drawing** (`analyze.py`). Pixels are classified against a small
-   palette; the ink outlines split the colour areas into regions (hood, trim,
-   face, each cape panel, each leg ...). Outline pixels are shared out so
-   neighbouring regions meet mid-stroke.
-2. **Layer the views on shared axes** (`views.py`). Everything is put in one
-   frame: Y from the ground line to the top of the head, X from the front
-   view's symmetry axis, Z from the leg axis in the side view. A part's width
-   comes from the front view and its depth from the side view at the same
-   height. With only a front view, depth falls back to a per-part ratio.
-3. **Block it out** (`parts.py`, `primitives.py`). Each part is one primitive
-   fitted to its regions:
+1. **Read the drawing** (`analyze.py`). Pixels are classified to the palette;
+   ink outlines split the colours into regions; outline pixels are shared
+   out so neighbouring regions meet mid-stroke. The outer outline is left
+   for the model's own ink line.
+2. **Register the views** (`views.py`). Front and side drawings share one
+   frame: X from the front view's symmetry axis, Y from the ground line to
+   the top of the head, Z from the leg axis in the side view. A part's
+   width comes from the front, its depth from the side at the same height.
+3. **Build each part from a primitive** (`parts.py`, `primitives.py`). A
+   spec (`character.json`) lists the parts and which regions each one is
+   measured from. Regions are named by a pixel inside them or by a selector
+   (`{"material": "navy", "pick": "left"}`).
+4. **Rig** (`rig.py`). Unity-Humanoid/VRM bone names; pivots are measured
+   (hem, knee, ankle, shoulder...), each joint has edge loops either side,
+   skin weights blend smoothly and never exceed four influences. Cloth gets
+   its own bone chains.
+5. **Ink** (`mesh.py`). Outlines are geometry, so they work in any engine
+   with no shader: an inverted hull for silhouettes, thin bands where the
+   drawing has a line between two colours, and seam cords where one form
+   tucks into another (found from the actual mesh intersection).
+6. **Animate and export** (`animations.py`, `blender.py`). Legs are solved
+   with two-bone IK so feet stay planted; clips are baked to glTF.
+7. **Check** (`likeness.py`, `physics.py`, `tests/`). The model's front view
+   is rasterised and compared with the drawing (silhouette IoU, colour
+   match); every clip is skinned in numpy to confirm nothing goes through
+   the floor; meshes must be closed, manifold and consistently wound.
 
-   | part | primitive | measured from the drawing |
-   |---|---|---|
-   | head | ellipsoid | ellipse fitted to the un-occluded edge of the face |
-   | eyes | surface decals | eye regions, projected onto the head |
-   | hood | inflated silhouette | outline, trim band and face opening traced round the head; depth along the side-view centre line |
-   | hood tip | swept tube | spine and thickness from the side view |
-   | scarf | swept ring | lobe height and thickness |
-   | brooch | flattened ellipsoids | circle fit |
-   | cape | cone shell with thickness | side silhouette, front opening, trim width, hem line |
-   | tunic, legs | lofted tubes | row-by-row widths (and depths) |
-   | arms | lofted tubes | *inferred* - hidden under the cape |
+## The hooded mage
 
-   Primitives are quad grids with edge loops round the form and extra loops
-   either side of each joint. Drawn ink lines between trim and cloth become
-   thin bands of geometry, and an inverted-hull outline mesh is baked in, so
-   the look survives in any engine without a custom shader.
-4. **Rig** (`rig.py`). Parts place their own joints. Bones use Unity Humanoid /
-   VRM names (Hips, Spine, Chest, Neck, Head, shoulders, arms, legs, feet),
-   plus hood-tip bones and eight two-bone cape chains for spring-bone physics.
-   Weights are smooth across joints, at most 4 influences, normalised.
-5. **Export and render** (`blender.py`). Blender (as a Python module) builds
-   the armature, exports glTF 2.0 (+Y up, facing +Z, metres) with a `Walk`
-   clip, then re-imports that file for the toon-shaded turntable.
+`characters/hooded_mage_sheet` is the character this was built for.
 
-## Adding a character
+* 5.7k triangles + 4.2k outline triangles, 41 bones, 1 material.
+* Art direction from the requester is recorded in the spec as `adjust`
+  (face 8 % wider; hood 7 % wider and 7 % lower so it drapes). Without it
+  the front view scores IoU 0.98 / colour 0.92 against the drawing (a test
+  asserts this); with it, 0.95 / 0.89 by design.
+* The face is built "as drawn": an almond that comes to a point under the
+  hood's peak, round below the cheeks.
 
-Make `characters/<name>/` with the image(s) and a `character.json`: the
-palette, then one entry per part giving its type, the seed pixel of each
-region it is measured from (`regions` prints them), and its depth source.
-See `characters/hooded_mage` (front view only) and
-`characters/hooded_mage_sheet` (front + side).
+`characters/hooded_mage` builds the same character from the front drawing
+alone (depths inferred).  `characters/scout` is a small regression
+character with no cape, visible arms and a side view measured from an image
+(`draw.py` draws its sheet).
 
-## Known limits
+## Limits, stated plainly
 
-- Deciding which regions make up which part is authored in the spec, not
-  detected.
-- `hooded_mage_sheet` takes its side profiles from hand-traced numbers,
-  because only the front image was available as a file. Put the side view in
-  the folder and replace a traced profile with
-  `{"view": "side", "regions": [[x, y], ...]}` to measure it instead (hood
-  rim/crown curves are trace-only for now).
-- The back view is not used; the back mirrors what front and side imply.
-- Flat colours are separate materials (8 draw calls with the outline). Merge
-  to a palette texture if draw calls matter.
-- The rest pose has the arms down under the cape, not a T-pose.
+* The mage's side and back drawings were never available as files, so its
+  side depths in the spec are traced numbers, not measurements. The measured
+  path (`"side_profile": {"view": "side", ...}`) is exercised by the scout.
+* Part builders exist for: head, eyes, hood, cap, scarf, brooch, cape,
+  torso/body, legs, arms. A character needing another kind of part (hair
+  locks, tail, weapon) needs a new builder.
+* Drawings must be flat-coloured with ink outlines and a transparent
+  background, front view symmetric, standing.
+* The mage's arms are hidden by the cape in every drawing; they are
+  inferred so the humanoid rig is complete, and the cape is weighted to
+  drape over them.
+* No facial rig, no fingers, no LODs. Cloth is bone-driven; the physics
+  file describes spring chains and colliders but simulation is the
+  engine's job.
+* Clips are procedural demonstrations of the rig, not hand animation.

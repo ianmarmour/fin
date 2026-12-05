@@ -64,17 +64,47 @@ class Analysis:
                 f"pixel ({x}, {y}) is on an outline, not inside a region")
         return r
 
+    def find(self, sel) -> list:
+        """Regions named by a selector: an [x, y] pixel inside one, or
+        {"material": name, "pick": how} with how one of
+        all | largest | left | right | top | bottom (image directions;
+        left/right/top/bottom choose among regions of that material by their
+        centre).  "inside": selector keeps only regions enclosed by that
+        other region (eyes inside a face)."""
+        if not isinstance(sel, dict):
+            return [self.region_at(*sel)]
+        rs = [r for r in self.regions if r.material == sel["material"]]
+        if not rs:
+            raise ValueError(f"no region of material {sel['material']!r}")
+        if "inside" in sel:               # only those enclosed by another
+            hole = ndi.binary_fill_holes(self.mask_of([sel["inside"]]))
+            rs = [r for r in rs if hole[r.core].mean() > 0.9
+                  and r.id not in {q.id for q in self.find(sel["inside"])}]
+        pick = sel.get("pick", "all")
+        cx = lambda r: (r.bbox[0] + r.bbox[2]) / 2
+        cy = lambda r: (r.bbox[1] + r.bbox[3]) / 2
+        if pick == "all":
+            return rs
+        key = {"largest": lambda r: -r.area, "left": cx,
+               "right": lambda r: -cx(r), "top": cy,
+               "bottom": lambda r: -cy(r)}[pick]
+        return [min(rs, key=key)]
+
     def mask_of(self, seeds) -> np.ndarray:
-        """Union mask of the regions containing each (x, y) seed pixel."""
+        """Union mask of the regions named by each selector (see `find`)."""
         m = np.zeros(self.silhouette.shape, bool)
-        for x, y in seeds:
-            m |= self.region_at(x, y).mask
+        for sel in ([seeds] if isinstance(seeds, dict) else seeds):
+            for r in self.find(sel):
+                m |= r.mask
         return m
 
 
 def analyze(path: str, palette: dict, ink: str = "ink",
-            min_area: int = 150) -> Analysis:
-    """palette: {material: [hex seed, ...]}; `ink` names the outline class."""
+            min_area: int = 150, edge: float = 0.5) -> Analysis:
+    """palette: {material: [hex seed, ...]}; `ink` names the outline class.
+    edge: how much of the outer outline stroke (0..1) is left for the
+    model's own ink outline to fill; forms end that far inside the
+    silhouette."""
     img = np.array(Image.open(path).convert("RGBA"))
     rgb = img[..., :3].astype(float)
     sil = img[..., 3] > 127
@@ -145,13 +175,18 @@ def analyze(path: str, palette: dict, ink: str = "ink",
     unl = (labels < 0) & sil
     _, (iy, ix) = ndi.distance_transform_edt(labels < 0, return_indices=True)
     labels[unl] = labels[iy[unl], ix[unl]]
+
+    # The outer outline stroke is ink too: forms end inside it, and the
+    # model's own ink outline supplies the rest of the stroke.
+    body = ndi.binary_erosion(sil, _disk(max(1, int(round(stroke * edge)))))
+    labels[~body] = -1
     for r in regions:
         r.mask = labels == r.id
         ys, xs = np.nonzero(r.mask)
         r.bbox = (xs.min(), ys.min(), xs.max(), ys.max())
-
-    ys, xs = np.nonzero(sil)
+    ys, xs = np.nonzero(body)
     a = Analysis(img, sil, labels, regions)
+    a.body = body
     a.ground_y, a.top_y = float(ys.max()), float(ys.min())
     a.axis_x = symmetry_axis(sil)
     a.ink_width = stroke

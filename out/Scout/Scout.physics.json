@@ -1,0 +1,189 @@
+{
+ "asset": "Scout",
+ "units": "metres",
+ "up": "+Y",
+ "forward": "+Z",
+ "springs": [],
+ "colliders": [
+  {
+   "bone": "Head",
+   "shape": "capsule",
+   "head": [
+    0.0,
+    0.6451,
+    0.0024
+   ],
+   "tail": [
+    0.0,
+    1.0009,
+    0.0024
+   ],
+   "radius": 0.1823
+  },
+  {
+   "bone": "Chest",
+   "shape": "capsule",
+   "head": [
+    0.0,
+    0.4924,
+    -0.006
+   ],
+   "tail": [
+    0.0,
+    0.6094,
+    -0.0774
+   ],
+   "radius": 0.1078
+  },
+  {
+   "bone": "Spine",
+   "shape": "capsule",
+   "head": [
+    0.0,
+    0.3832,
+    -0.006
+   ],
+   "tail": [
+    0.0,
+    0.4924,
+    -0.006
+   ],
+   "radius": 0.1213
+  },
+  {
+   "bone": "Hips",
+   "shape": "capsule",
+   "head": [
+    0.0,
+    0.2817,
+    -0.006
+   ],
+   "tail": [
+    0.0,
+    0.3832,
+    -0.006
+   ],
+   "radius": 0.1352
+  },
+  {
+   "bone": "LeftUpperLeg",
+   "shape": "capsule",
+   "head": [
+    0.0783,
+    0.2772,
+    0.0
+   ],
+   "tail": [
+    0.0783,
+    0.1363,
+    0.0
+   ],
+   "radius": 0.0545
+  },
+  {
+   "bone": "LeftLowerLeg",
+   "shape": "capsule",
+   "head": [
+    0.0783,
+    0.1363,
+    0.0
+   ],
+   "tail": [
+    0.0783,
+    0.0376,
+    0.0
+   ],
+   "radius": 0.056
+  },
+  {
+   "bone": "RightUpperLeg",
+   "shape": "capsule",
+   "head": [
+    -0.0783,
+    0.2772,
+    0.0
+   ],
+   "tail": [
+    -0.0783,
+    0.1363,
+    0.0
+   ],
+   "radius": 0.0545
+  },
+  {
+   "bone": "RightLowerLeg",
+   "shape": "capsule",
+   "head": [
+    -0.0783,
+    0.1363,
+    0.0
+   ],
+   "tail": [
+    -0.0783,
+    0.0376,
+    0.0
+   ],
+   "radius": 0.056
+  },
+  {
+   "bone": "LeftLowerArm",
+   "shape": "capsule",
+   "head": [
+    0.1892,
+    0.4695,
+    -0.006
+   ],
+   "tail": [
+    0.238,
+    0.3748,
+    -0.006
+   ],
+   "radius": 0.0407
+  },
+  {
+   "bone": "RightLowerArm",
+   "shape": "capsule",
+   "head": [
+    -0.1892,
+    0.4695,
+    -0.006
+   ],
+   "tail": [
+    -0.238,
+    0.3748,
+    -0.006
+   ],
+   "radius": 0.0407
+  },
+  {
+   "bone": "LeftHand",
+   "shape": "capsule",
+   "head": [
+    0.238,
+    0.3748,
+    -0.006
+   ],
+   "tail": [
+    0.2705,
+    0.3077,
+    -0.006
+   ],
+   "radius": 0.0359
+  },
+  {
+   "bone": "RightHand",
+   "shape": "capsule",
+   "head": [
+    -0.238,
+    0.3748,
+    -0.006
+   ],
+   "tail": [
+    -0.2705,
+    0.3077,
+    -0.006
+   ],
+   "radius": 0.0359
+  }
+ ]
+}

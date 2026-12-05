@@ -34,22 +34,42 @@ def export_glb(ch, out_dir, sharp_angle=50.0):
     _reset()
     scene = bpy.context.scene
     scene.render.fps = animations.FPS
-    def make_object(mesh, name, materials, sharp=True):
+    # ---- one material: every flat colour is a swatch in a palette strip
+    names = list(ch.materials) + (["outline"] if ch.outline else [])
+    cols = dict(ch.materials)
+    if ch.outline is not None:
+        cols["outline"] = ch.outline_color
+    sw = 8                                         # pixels per swatch
+    W = 1 << int(np.ceil(np.log2(sw * len(names))))
+    img = bpy.data.images.new(ch.name + "_palette", W, sw)
+    px = np.zeros((sw, W, 4), np.float32)
+    px[..., 3] = 1
+    for i, n in enumerate(names):
+        px[:, i * sw:(i + 1) * sw, :3] = cols[n]      # image is sRGB
+    px[:, len(names) * sw:, :3] = cols[names[-1]]
+    img.pixels.foreach_set(px.ravel())
+    img.pack()
+    mat = bpy.data.materials.new("Palette")
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes["Principled BSDF"]
+    tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    tex.interpolation = "Closest"
+    mat.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 1.0
+    bsdf.inputs["Metallic"].default_value = 0.0
+    mat.use_backface_culling = True                # all parts are closed
+
+    def make_object(mesh, name, sharp=True):
         me = bpy.data.meshes.new(name)
         me.from_pydata([tuple(_b(v)) for v in mesh.verts], [],
                        [list(f) for f in mesh.faces])
-        names = list(materials)
-        for n in names:
-            mat = bpy.data.materials.new(n)
-            mat.use_nodes = True
-            bsdf = mat.node_tree.nodes["Principled BSDF"]
-            bsdf.inputs["Base Color"].default_value = (*_lin(materials[n]), 1)
-            bsdf.inputs["Roughness"].default_value = 1.0
-            bsdf.inputs["Metallic"].default_value = 0.0
-            mat.use_backface_culling = True
-            me.materials.append(mat)
-        me.polygons.foreach_set("material_index",
-                                [names.index(m) for m in mesh.mats])
+        me.materials.append(mat)
+        uv = me.uv_layers.new(name="UVMap")
+        for poly, m in zip(me.polygons, mesh.mats):
+            u = ((names.index(m) + 0.5) * sw) / W
+            for li in poly.loop_indices:
+                uv.data[li].uv = (u, 0.5)
         me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
         me.update()
         assert not me.validate(), f"{name}: Blender had to repair the mesh"
@@ -59,10 +79,9 @@ def export_glb(ch, out_dir, sharp_angle=50.0):
         scene.collection.objects.link(ob)
         return ob
 
-    objs = [make_object(ch.mesh, ch.name, ch.materials)]
+    objs = [make_object(ch.mesh, ch.name)]
     if ch.outline is not None:
-        objs.append(make_object(ch.outline, ch.name + "_Outline",
-                                {"outline": ch.outline_color}, sharp=False))
+        objs.append(make_object(ch.outline, ch.name + "_Outline", sharp=False))
 
     # ---- armature
     arm = bpy.data.armatures.new(ch.name + "_Rig")
@@ -102,7 +121,7 @@ def export_glb(ch, out_dir, sharp_angle=50.0):
         for pb in rig.pose.bones:
             pb.rotation_mode = "QUATERNION"
         for f in range(n + 1):
-            pose = fn(f % n, list(ch.skeleton.bones), n)
+            pose = fn(f % n, ch.skeleton, n)
             lift = pose.pop("_lift", 0.0)
             for name, rots in pose.items():
                 if name not in rig.pose.bones:
@@ -134,58 +153,57 @@ def export_glb(ch, out_dir, sharp_angle=50.0):
         export_skins=True, export_animations=True,
         export_animation_mode="NLA_TRACKS", export_force_sampling=True,
         export_all_influences=False, export_normals=True,
-        export_materials="EXPORT", export_def_bones=False)
+        export_materials="EXPORT", export_def_bones=False,
+        export_optimize_animation_size=True,
+        export_optimize_animation_keep_anim_armature=False,
+        export_image_format="AUTO")
     return glb
 
 
 # ------------------------------------------------------------------ render
-def _toon(mat, lit, shade, light=(-0.45, 0.55, 0.7), threshold=0.05):
-    """Two-tone cel shading evaluated in camera space, emitted unlit: the
-    look of the source art, noise-free at 1 sample."""
-    mat.use_nodes = True
+def _toon(mat, shade, light=(-0.5, 0.6, -0.62), threshold=0.12):
+    """Two-tone cel shading of the palette texture, evaluated in camera
+    space and emitted unlit: the look of the source art, noise-free.  Back
+    faces are culled, as a game engine would.  (Cycles' camera space looks
+    down +Z, so a light in front of the subject has negative z.)"""
     nt = mat.node_tree
+    image = next(n for n in nt.nodes if n.type == "TEX_IMAGE").image
     nt.nodes.clear()
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = image
+    tex.interpolation = "Closest"
     geo = nt.nodes.new("ShaderNodeNewGeometry")
     xf = nt.nodes.new("ShaderNodeVectorTransform")
     xf.vector_type, xf.convert_from, xf.convert_to = "NORMAL", "WORLD", "CAMERA"
     dot = nt.nodes.new("ShaderNodeVectorMath")
     dot.operation = "DOT_PRODUCT"
     L = Vector(light).normalized()
-    # Blender camera space looks down -Z
     dot.inputs[1].default_value = (L[0], L[1], L[2])
     gt = nt.nodes.new("ShaderNodeMath")
     gt.operation = "GREATER_THAN"
     gt.inputs[1].default_value = threshold
+    dark = nt.nodes.new("ShaderNodeMix")
+    dark.data_type, dark.blend_type = "RGBA", "MULTIPLY"
+    dark.inputs["Factor"].default_value = 1.0
+    dark.inputs["B"].default_value = (*shade, 1)
     mix = nt.nodes.new("ShaderNodeMix")
     mix.data_type = "RGBA"
-    mix.inputs["A"].default_value = (*shade, 1)
-    mix.inputs["B"].default_value = (*lit, 1)
     em = nt.nodes.new("ShaderNodeEmission")
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    cull = nt.nodes.new("ShaderNodeMixShader")
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     nt.links.new(geo.outputs["Normal"], xf.inputs["Vector"])
     nt.links.new(xf.outputs["Vector"], dot.inputs[0])
     nt.links.new(dot.outputs["Value"], gt.inputs[0])
+    nt.links.new(tex.outputs["Color"], dark.inputs["A"])
     nt.links.new(gt.outputs["Value"], mix.inputs["Factor"])
+    nt.links.new(dark.outputs["Result"], mix.inputs["A"])
+    nt.links.new(tex.outputs["Color"], mix.inputs["B"])
     nt.links.new(mix.outputs["Result"], em.inputs["Color"])
-    nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
-
-
-def _outline_material(mat):
-    """Back-face culling for Cycles: the hull is only visible from inside."""
-    color = mat.node_tree.nodes["Principled BSDF"].inputs[
-        "Base Color"].default_value[:3]
-    nt = mat.node_tree
-    nt.nodes.clear()
-    geo = nt.nodes.new("ShaderNodeNewGeometry")
-    em = nt.nodes.new("ShaderNodeEmission")
-    em.inputs["Color"].default_value = (*color, 1)
-    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
-    mix = nt.nodes.new("ShaderNodeMixShader")
-    out = nt.nodes.new("ShaderNodeOutputMaterial")
-    nt.links.new(geo.outputs["Backfacing"], mix.inputs["Fac"])
-    nt.links.new(em.outputs["Emission"], mix.inputs[1])
-    nt.links.new(tr.outputs["BSDF"], mix.inputs[2])
-    nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
+    nt.links.new(geo.outputs["Backfacing"], cull.inputs["Fac"])
+    nt.links.new(em.outputs["Emission"], cull.inputs[1])
+    nt.links.new(tr.outputs["BSDF"], cull.inputs[2])
+    nt.links.new(cull.outputs["Shader"], out.inputs["Surface"])
 
 
 def open_for_render(glb, outline=True, res=720,
@@ -195,17 +213,16 @@ def open_for_render(glb, outline=True, res=720,
     scene = bpy.context.scene
     rig = next(o for o in scene.objects if o.type == "ARMATURE")
     obj = None
+    done = set()
     for o in [o for o in scene.objects if o.type == "MESH"]:
         if o.name.endswith("_Outline"):
             o.hide_render = not outline
-            for mat in o.data.materials:
-                _outline_material(mat)
-            continue
-        obj = o
+        else:
+            obj = o
         for mat in o.data.materials:
-            base = mat.node_tree.nodes["Principled BSDF"].inputs[
-                "Base Color"].default_value[:3]
-            _toon(mat, base, [b * s for b, s in zip(base, shade)])
+            if mat.name not in done:
+                _toon(mat, shade)
+                done.add(mat.name)
     world = bpy.data.worlds.new("W")
     world.use_nodes = True
     world.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1)
@@ -229,7 +246,11 @@ def open_for_render(glb, outline=True, res=720,
     return scene, rig, obj, camo
 
 
-def aim(camo, target=(0, 0, 0.5), dist=2.75, elev=8.0):
+def aim(camo, target=(0, 0, 0.5), dist=2.75, elev=8.0, ortho=None):
+    """ortho: None for the perspective lens, or the view height in metres."""
+    camo.data.type = "ORTHO" if ortho else "PERSP"
+    if ortho:
+        camo.data.ortho_scale = ortho
     e = math.radians(elev)
     t = Vector(target)
     camo.location = t + Vector((0, -dist * math.cos(e), dist * math.sin(e)))

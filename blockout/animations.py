@@ -1,11 +1,21 @@
-"""Demo clips that exercise the rig.  Axes are glTF axes (+X character's
-left, +Y up, +Z forward); a positive angle about +X swings a hanging limb
-backwards."""
+"""Demo clips that exercise the rig.
+
+A pose is {bone: [(axis, degrees), ...], "_lift": metres}.  Axes are the
+character's rest axes (+X its left, +Y up, +Z forward); each bone's rotation
+is applied about its own pivot, in its parent's posed frame.  A positive
+angle about +X swings a hanging limb backwards.
+
+Legs are solved with two-bone IK against a foot target, so feet stay on the
+ground whatever the hips do.
+"""
 from __future__ import annotations
 
 import math
 
+import numpy as np
+
 FPS = 24
+X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 
 
 def _flare_axis(theta):
@@ -13,48 +23,145 @@ def _flare_axis(theta):
     return (-math.cos(theta), 0.0, math.sin(theta))
 
 
-def walk(frame, bones, n=24):
-    """One looping walk cycle.  Returns {bone: [(axis, degrees), ...]} plus
-    optional {"Hips": {"lift": metres}}."""
-    p = 2 * math.pi * frame / n
-    s, c = math.sin(p), math.cos(p)
-    X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
-    out = {
-        "Hips": [(Y, 7 * s), (Z, 2.5 * s)],
-        "Spine": [(Y, -5 * s)],
-        "Chest": [(Y, -5 * s), (X, 3)],
-        "Neck": [(Y, 2 * s)],
-        "Head": [(Y, 2 * s), (X, 2 * math.cos(2 * p)), (Z, -2.5 * s)],
-        "HoodTip": [(X, 7 * math.sin(2 * p - 1.2)), (Z, 4 * s)],
-        "HoodTip1": [(X, 9 * math.sin(2 * p - 1.2)), (Z, 5 * s)],
-        "HoodTip2": [(X, 12 * math.sin(2 * p - 2.0)), (Z, 7 * math.sin(p - 0.6))],
-    }
-    for side, sg in (("Left", 1), ("Right", -1)):
-        ph = p if sg > 0 else p + math.pi
-        sw = math.sin(ph)                       # >0: this leg is forward
-        out[f"{side}UpperLeg"] = [(X, -30 * sw)]
-        out[f"{side}LowerLeg"] = [(X, 42 * max(0.0, math.sin(ph + 2.2)) ** 1.5)]
-        out[f"{side}Foot"] = [(X, -14 * sw)]
-        out[f"{side}UpperArm"] = [(X, 5 * sw)]   # arms ride under the cape
-        out[f"{side}LowerArm"] = [(X, -3)]
-    for name in bones:
-        if not name.startswith("Cape"):
-            continue
+def _smooth(t):
+    t = min(max(t, 0.0), 1.0)
+    return t * t * (3 - 2 * t)
+
+
+def leg_ik(skel, side, hip_drop, dz=0.0, lift=0.0, pitch=0.0):
+    """Angles (about +X) for UpperLeg / LowerLeg / Foot that put the ankle
+    `dz` forward of and `lift` above its rest position while the hips sit
+    `hip_drop` lower, with the sole pitched `pitch` degrees (toe down +)."""
+    H = skel.bones[f"{side}UpperLeg"].head
+    K = skel.bones[f"{side}LowerLeg"].head
+    A = skel.bones[f"{side}Foot"].head
+    l1, l2 = np.linalg.norm(K - H), np.linalg.norm(A - K)
+    # a pitched sole dips at one end: raise the ankle so it never sinks
+    sole = abs(skel.bones[f"{side}Toes"].tail[2] - A[2]) \
+        if f"{side}Toes" in skel.bones else 0.0
+    lift = lift + sole * abs(math.sin(math.radians(pitch)))
+    vy = (A[1] + lift) - (H[1] - hip_drop)
+    vz = (A[2] + dz) - H[2]
+    D = min(math.hypot(vy, vz), (l1 + l2) * 0.9995)
+    phi = math.atan2(-vz, -vy)
+    ca = (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D)
+    ck = (l1 * l1 + l2 * l2 - D * D) / (2 * l1 * l2)
+    a1 = phi - math.acos(max(-1.0, min(1.0, ca)))
+    a2 = math.pi - math.acos(max(-1.0, min(1.0, ck)))
+    # the rest leg is not perfectly vertical: remove its rest angles
+    r1 = math.atan2(-(K[2] - H[2]), -(K[1] - H[1]))
+    r2 = math.atan2(-(A[2] - K[2]), -(A[1] - K[1])) - r1
+    d1, d2 = math.degrees(a1 - r1), math.degrees(a2 - r2)
+    return {f"{side}UpperLeg": [(X, d1)], f"{side}LowerLeg": [(X, d2)],
+            f"{side}Foot": [(X, -(d1 + d2) + pitch)]}
+
+
+def _cape(skel, fn):
+    """fn(theta, level, side_sign, k) -> flare degrees for each cape bone."""
+    names = [b for b in skel.bones if b.startswith("Cape")]
+    if not names:
+        return {}
+    K = 1 + max(ord(b[4]) - 65 for b in names)
+    out = {}
+    for name in names:
         k = ord(name[4]) - 65
-        K = 1 + max(ord(b[4]) - 65 for b in bones if b.startswith("Cape"))
         sg = 1 if name[6] == "L" else -1
         th = sg * (k + 0.5) * math.pi / K
-        ph = p if sg > 0 else p + math.pi
-        front = math.cos(th)                    # 1 front ... -1 back
-        push = max(0.0, math.sin(ph) * front)   # leg pushing this panel out
-        lvl = name[-1]
-        if lvl == "1":
-            ang = 2 + 5 * push
-        else:
-            ang = 3 + 9 * push + 4 * math.sin(2 * p - 0.9 - 0.8 * k)
-        out[name] = [(_flare_axis(th), ang)]
-    out["_lift"] = 0.012 * math.cos(2 * p)
+        out[name] = [(_flare_axis(th), fn(th, int(name[-1]), sg, k))]
     return out
 
 
-CLIPS = {"Walk": (walk, 24)}
+def walk(frame, skel, n=24):
+    """In-place walk cycle: heel strike, stance, toe-off, swing."""
+    u0 = frame / n
+    p = 2 * math.pi * u0
+    s = math.sin(p)
+    stride, height, stance = 0.05, 0.032, 0.58
+    drop = 0.016 + 0.005 * math.cos(2 * p)
+    out = {
+        "Hips": [(Y, 6 * s)],
+        "Spine": [(Y, -4 * s), (X, 2)],
+        "Chest": [(Y, -5 * s)],
+        "Neck": [(Y, 2 * s)],
+        "Head": [(Y, 2 * s), (X, 2 * math.cos(2 * p)), (Z, -2 * s)],
+        "HoodTip": [(X, 7 * math.sin(2 * p - 1.2)), (Z, 4 * s)],
+        "HoodTip1": [(X, 9 * math.sin(2 * p - 1.2)), (Z, 5 * s)],
+        "HoodTip2": [(X, 14 * math.sin(2 * p - 2.0)),
+                     (Z, 8 * math.sin(p - 0.6))],
+    }
+    fwd = {}
+    for side, off in (("Left", 0.0), ("Right", 0.5)):
+        u = (u0 + off) % 1.0
+        if u < stance:                       # planted, sliding back
+            q = u / stance
+            dz, lift, pitch = stride * (1 - 2 * q), 0.0, 0.0
+        else:                                # swinging forward
+            q = (u - stance) / (1 - stance)
+            dz = stride * (-1 + 2 * _smooth(q))
+            lift = height * math.sin(math.pi * q)
+            pitch = 16 * math.cos(math.pi * q) * math.sin(math.pi * q) ** 0.7
+        fwd[side] = dz / stride
+        out.update(leg_ik(skel, side, drop, dz, lift, pitch))
+        sw = dz / stride                     # arms swing against the legs
+        out[f"{side}UpperArm"] = [(X, 5 * sw)]
+        out[f"{side}LowerArm"] = [(X, -3)]
+
+    def flare(th, lvl, sg, k):
+        push = max(0.0, fwd["Left" if sg > 0 else "Right"] * math.cos(th))
+        if lvl == 1:
+            return 2 + 5 * push
+        return 3 + 9 * push + 4 * math.sin(2 * p - 0.9 - 0.8 * k)
+    out.update(_cape(skel, flare))
+    out["_lift"] = -drop
+    return out
+
+
+def idle(frame, skel, n=48):
+    """Breathing, a look to each side, cloth settling."""
+    p = 2 * math.pi * frame / n
+    drop = 0.004 * (1 - math.cos(2 * p)) / 2
+    out = {
+        "Spine": [(X, 1.5 * math.sin(2 * p))],
+        "Chest": [(X, 1.5 * math.sin(2 * p - 0.4))],
+        "Neck": [(Y, 7 * math.sin(p))],
+        "Head": [(Y, 12 * math.sin(p)), (X, 3 * math.sin(2 * p + 0.5))],
+        "HoodTip": [(Z, 5 * math.sin(p - 0.7))],
+        "HoodTip1": [(Y, -6 * math.sin(p - 0.5))],
+        "HoodTip2": [(Y, -9 * math.sin(p - 0.9)), (X, 5 * math.sin(2 * p))],
+    }
+    for side in ("Left", "Right"):
+        out.update(leg_ik(skel, side, drop))
+    out.update(_cape(skel, lambda th, lvl, sg, k:
+                     (1.5 if lvl == 1 else 3) * math.sin(2 * p - 0.6 * k)))
+    out["_lift"] = -drop
+    return out
+
+
+def cast(frame, skel, n=48):
+    """Crouch, then both arms sweep up and out from under the cape."""
+    t = frame / n
+    e = _smooth(t / 0.3) * (1 - _smooth((t - 0.75) / 0.25))   # 0 -> 1 -> 0
+    crouch = 0.02 * math.sin(math.pi * min(t / 0.3, 1.0)) * (1 - e) \
+        + 0.006 * e
+    wob = math.sin(2 * math.pi * t * 3) * e
+    out = {
+        "Spine": [(X, -4 * e)],
+        "Chest": [(X, -5 * e)],
+        "Head": [(X, -8 * e + 1.5 * wob)],
+        "HoodTip": [(X, 10 * e)],
+        "HoodTip1": [(X, 8 * e + 3 * wob)],
+        "HoodTip2": [(X, 14 * e + 5 * wob)],
+    }
+    for side, sg in (("Left", 1), ("Right", -1)):
+        out.update(leg_ik(skel, side, crouch))
+        out[f"{side}Shoulder"] = [(Z, sg * 8 * e)]
+        out[f"{side}UpperArm"] = [(X, -40 * e), (Z, sg * (30 * e + 3 * wob))]
+        out[f"{side}LowerArm"] = [(X, -38 * e)]
+    out.update(_cape(skel, lambda th, lvl, sg, k:
+                     (4 if lvl == 1 else 7) * e * max(0.0, math.sin(abs(th)))
+                     + 2 * wob))
+    out["_lift"] = -crouch
+    return out
+
+
+CLIPS = {"Walk": (walk, 24), "Idle": (idle, 48), "Cast": (cast, 48)}

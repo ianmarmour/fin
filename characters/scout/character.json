@@ -1,0 +1,54 @@
+{
+  "name": "Scout",
+  "image": "front.png",
+  "height_m": 1.0,
+  "views": {
+    "side": {"image": "side.png", "facing": "right",
+             "origin_regions": [{"material": "navy", "pick": "largest"}]}
+  },
+  "palette": {
+    "ink": ["#1b1420"],
+    "skin": ["#f3d2b0"],
+    "teal": ["#2a9d8f"],
+    "navy": ["#2b3a67"],
+    "yellow": ["#e9c46a"],
+    "orange": ["#e76f51"],
+    "cream": ["#f1faee"]
+  },
+  "outline": {"width": 0.5, "color": "#1b1420"},
+  "parts": [
+    {"type": "head", "material": "skin", "depth": 0.9,
+     "region": [{"material": "skin", "pick": "largest"},
+                {"material": "orange", "pick": "largest"}],
+     "unoccluded_against": [{"material": "teal"}, {"material": "cream"}],
+     "side": {"view": "side",
+              "regions": [{"material": "skin", "pick": "largest"},
+                          {"material": "orange", "pick": "largest"}]}},
+    {"type": "eyes", "material": "ink", "outline": false,
+     "regions": [
+       {"material": "ink", "pick": "left",
+        "inside": {"material": "skin", "pick": "largest"}},
+       {"material": "ink", "pick": "right",
+        "inside": {"material": "skin", "pick": "largest"}}]},
+    {"type": "cap", "material": "orange",
+     "regions": [{"material": "orange", "pick": "largest"}],
+     "side": {"view": "side",
+              "regions": [{"material": "orange", "pick": "largest"}]}},
+    {"type": "body", "material": "teal",
+     "regions": [{"material": "teal"}, {"material": "yellow"}],
+     "joints": {"Hips": 0.12, "Spine": 0.38, "Chest": 0.66},
+     "side_profile": {"view": "side",
+                      "regions": [{"material": "teal"},
+                                  {"material": "yellow"}]}},
+    {"type": "legs", "material": "navy", "socket": 0.2,
+     "regions": [{"material": "navy", "pick": "left"},
+                 {"material": "navy", "pick": "right"}],
+     "joints": {"knee": 0.42, "ankle": 0.84},
+     "side_profile": {"view": "side",
+                      "regions": [{"material": "navy", "pick": "largest"}]}},
+    {"type": "arm_pair", "material": "cream", "hand_material": "skin",
+     "regions": [{"material": "cream"}],
+     "hands": [{"material": "skin", "pick": "left"},
+               {"material": "skin", "pick": "right"}]}
+  ]
+}

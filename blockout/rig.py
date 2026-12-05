@@ -120,3 +120,39 @@ def normalize(weights, max_influences=4):
         s = sum(v for _, v in top)
         out.append({k: v / s for k, v in top})
     return out
+
+
+# ------------------------------------------------------------ posing (LBS)
+def _rot(axis, deg):
+    a = np.asarray(axis, float)
+    a = a / np.linalg.norm(a)
+    t = np.radians(deg)
+    K = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
+    return np.eye(3) + np.sin(t) * K + (1 - np.cos(t)) * K @ K
+
+
+def bone_matrices(skel, pose):
+    """4x4 rest->posed matrix per bone for a pose from animations.py."""
+    out = {}
+    for name, b in skel.bones.items():
+        R = np.eye(3)
+        for axis, deg in pose.get(name, []):
+            R = _rot(axis, deg) @ R
+        M = np.eye(4)
+        M[:3, :3] = R
+        M[:3, 3] = b.head - R @ b.head
+        if name == "Hips":
+            M[1, 3] += pose.get("_lift", 0.0)
+        out[name] = out[b.parent] @ M if b.parent else M
+    return out
+
+
+def pose_vertices(mesh, skel, pose):
+    """Linear-blend-skinned vertex positions: what an engine will draw."""
+    mats = bone_matrices(skel, pose)
+    V = np.c_[mesh.verts, np.ones(len(mesh.verts))]
+    out = np.zeros((len(V), 3))
+    for i, w in enumerate(mesh.weights):
+        for bone, x in w.items():
+            out[i] += x * (mats[bone] @ V[i])[:3]
+    return out

@@ -45,21 +45,32 @@ def main():
         return
 
     from . import blender as B
+    from . import likeness, physics
+    from .animations import CLIPS
     ch = build(args.character)
     out = os.path.join(args.out, ch.name)
     os.makedirs(out, exist_ok=True)
     A.debug_overlay(ch.analysis, os.path.join(out, "regions.png"))
     glb = B.export_glb(ch, out)
+    like = likeness.score(ch, diff_path=os.path.join(out, "likeness.png"))
+    with open(os.path.join(out, ch.name + ".physics.json"), "w") as f:
+        json.dump(physics.describe(ch), f, indent=1)
     rep = ch.mesh.report()
+    otris = ch.outline.report()["tris"] if ch.outline else 0
     report = {
         "name": ch.name,
         "height_m": ch.height,
         "triangles": rep["tris"],
+        "outline_triangles": otris,
+        "total_triangles": rep["tris"] + otris,
         "vertices": rep["verts"],
-        "outline_triangles": ch.outline.report()["tris"] if ch.outline else 0,
-        "materials": sorted(ch.materials),
+        "materials": 1,
+        "palette": sorted(ch.materials),
         "bones": list(ch.skeleton.bones),
+        "clips": {k: n for k, (_, n) in CLIPS.items()},
         "max_influences": max(len(w) for w in ch.mesh.weights),
+        "likeness_front": like,
+        "lowest_point_per_clip_m": physics.ground_contact(ch),
         "mesh_checks": {k: rep[k] for k in (
             "nonmanifold_edges", "winding_errors", "degenerate_tris",
             "loose_verts", "open_edges")},
@@ -77,16 +88,18 @@ def main():
     tmp = tempfile.mkdtemp()
     n = args.frames
     k = 0
-    B.set_clip(rig, None)
-    for i in range(n):                       # rest pose, full turn
-        B.render_frame(scene, rig, os.path.join(tmp, f"f{k:04d}.png"),
-                       -360.0 * i / n, 0)
-        k += 1
-    B.set_clip(rig, "Walk")
-    for i in range(n):                       # walk cycle, full turn
-        B.render_frame(scene, rig, os.path.join(tmp, f"f{k:04d}.png"),
-                       -360.0 * i / n, i % 24)
-        k += 1
+
+    def run(clip, frames, yaw):
+        nonlocal k
+        B.set_clip(rig, clip)
+        for i in range(frames):
+            B.render_frame(scene, rig, os.path.join(tmp, f"f{k:04d}.png"),
+                           yaw(i), i if clip else 0)
+            k += 1
+    run(None, n, lambda i: -360.0 * i / n)            # rest pose, full turn
+    run("Walk", n, lambda i: -360.0 * i / n)          # walking, full turn
+    run("Idle", 48, lambda i: -25.0)
+    run("Cast", 48, lambda i: -25.0 - 50.0 * i / 48)
     mp4 = os.path.join(out, "turntable.mp4")
     gif = os.path.join(out, "turntable.gif")
     q = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", "24", "-i",

@@ -151,15 +151,21 @@ class Mesh:
             self.mats.append(rim_mat or mats[fi])
         return self
 
-    def hull(self, thickness, mat="outline") -> "Mesh":
+    def hull(self, thickness, mat="outline", skip_mats=()) -> "Mesh":
         """Inverted hull: the mesh pushed out along its smooth normals with
         the faces turned inside out.  Drawn with back-face culling it leaves
-        an ink outline round every form - in any engine, no shader needed."""
+        an ink outline round every form - in any engine, no shader needed.
+        Faces in `skip_mats` (linings nobody sees edge-on) are left out."""
         h = Mesh(self.name + "_outline")
-        h.verts = self.verts + self.vertex_normals() * thickness
-        h.faces = [_rev(f) for f in self.faces]
-        h.mats = [mat] * len(self.faces)
-        h.weights = [dict(w) for w in self.weights]
+        n = self.vertex_normals()
+        keep = [f for f, m in zip(self.faces, self.mats) if m not in skip_mats]
+        used = sorted({i for f in keep for i in f})
+        remap = {i: k for k, i in enumerate(used)}
+        h.verts = (self.verts + n * thickness)[used]
+        h.faces = [tuple(remap[i] for i in _rev(f)) for f in keep]
+        h.mats = [mat] * len(keep)
+        h.weights = [dict(self.weights[i]) for i in used] \
+            if self.weights else []
         return h
 
     # ---------------------------------------------------------- validation
@@ -197,3 +203,117 @@ def _dedupe(idx):
         if i not in out:
             out.append(i)
     return out
+
+
+def points_inside(pts, mesh) -> np.ndarray:
+    """Which points lie inside a closed mesh (ray-crossing parity)."""
+    pts = np.asarray(pts, float)
+    T = mesh.verts[mesh.triangles()]
+    d = np.array([0.5377, 0.8018, 0.2603])          # no axis-aligned luck
+    e1, e2 = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]
+    pv = np.cross(d, e2)
+    det = (e1 * pv).sum(1)
+    ok = np.abs(det) > 1e-12
+    inv = np.where(ok, 1.0 / np.where(ok, det, 1.0), 0.0)
+    out = np.zeros(len(pts), bool)
+    for k, o in enumerate(pts):
+        tv = o - T[:, 0]
+        u = (tv * pv).sum(1) * inv
+        qv = np.cross(tv, e1)
+        v = (qv @ d) * inv
+        t = (qv * e2).sum(1) * inv
+        hit = ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > 1e-9)
+        out[k] = hit.sum() % 2 == 1
+    return out
+
+
+def seam_lines(a: Mesh, b: Mesh, skip_mats=()) -> list:
+    """Polylines where the surface of mesh `a` passes through the outer
+    surface of mesh `b` (its faces minus `skip_mats`, e.g. linings): the
+    crease an artist inks between two overlapping forms.  Each line is
+    (points (N, 3), bisector of the two surfaces' outward normals (N, 3))."""
+    tri, tm = [], []
+    for f, m in zip(b.faces, b.mats):
+        if m in skip_mats:
+            continue
+        for k in range(1, len(f) - 1):
+            tri.append((f[0], f[k], f[k + 1]))
+    T = b.verts[np.array(tri)]
+    e1, e2 = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]
+    tn = np.cross(e1, e2)
+    tn /= np.maximum(np.linalg.norm(tn, axis=1), 1e-12)[:, None]
+    na = a.vertex_normals()
+    cross = {}
+    edges = {(min(f[k], f[(k + 1) % len(f)]), max(f[k], f[(k + 1) % len(f)]))
+             for f in a.faces for k in range(len(f))}
+    for i, j in edges:
+        o, d = a.verts[i], a.verts[j] - a.verts[i]
+        pv = np.cross(d, e2)
+        det = (e1 * pv).sum(1)
+        ok = np.abs(det) > 1e-12
+        inv = np.where(ok, 1.0 / np.where(ok, det, 1.0), 0.0)
+        tv = o - T[:, 0]
+        u = (tv * pv).sum(1) * inv
+        qv = np.cross(tv, e1)
+        v = (qv @ d) * inv
+        t = (qv * e2).sum(1) * inv
+        hit = np.nonzero(ok & (u >= 0) & (v >= 0) & (u + v <= 1)
+                         & (t >= 0) & (t <= 1))[0]
+        if len(hit) != 1:                # none, or in and out again
+            continue
+        h = hit[0]
+        n_ = na[i] * (1 - t[h]) + na[j] * t[h]
+        bis = n_ / max(np.linalg.norm(n_), 1e-12) + tn[h]
+        cross[(i, j)] = (o + d * t[h], bis / max(np.linalg.norm(bis), 1e-12))
+    return _chains(a, cross)
+
+
+def _chains(a: Mesh, cross: dict) -> list:
+    """Join per-edge crossing points {edge: (point, direction)} into
+    polylines, following faces that hold exactly two of them."""
+    link = {k: [] for k in cross}
+    for f in a.faces:
+        es = [(min(f[k], f[(k + 1) % len(f)]), max(f[k], f[(k + 1) % len(f)]))
+              for k in range(len(f))]
+        es = [e for e in es if e in cross]
+        if len(es) == 2:
+            link[es[0]].append(es[1])
+            link[es[1]].append(es[0])
+    lines, seen = [], set()
+    for start in sorted(cross, key=lambda k: len(link[k])):  # open ends first
+        if start in seen:
+            continue
+        chain, cur = [start], start
+        seen.add(start)
+        while True:
+            nxt = [e for e in link[cur] if e not in seen]
+            if not nxt:
+                break
+            cur = nxt[0]
+            seen.add(cur)
+            chain.append(cur)
+        if len(chain) > 2 and chain[0] in link[chain[-1]]:
+            chain.append(chain[0])
+        if len(chain) >= 4:
+            lines.append((np.array([cross[e][0] for e in chain]),
+                          np.array([cross[e][1] for e in chain])))
+    return lines
+
+
+def contour_lines(a: Mesh, values, level) -> list:
+    """Polylines along which a per-vertex value crosses `level` (e.g. where
+    a surface's normal turns downward).  Each line is (points, normals)."""
+    values = np.asarray(values, float)
+    na = a.vertex_normals()
+    cross = {}
+    for f in a.faces:
+        for k in range(len(f)):
+            i, j = sorted((f[k], f[(k + 1) % len(f)]))
+            if (i, j) in cross or (values[i] < level) == (values[j] < level):
+                continue
+            t = (level - values[i]) / (values[j] - values[i])
+            n_ = na[i] * (1 - t) + na[j] * t
+            cross[(i, j)] = (a.verts[i] * (1 - t) + a.verts[j] * t,
+                             n_ / max(np.linalg.norm(n_), 1e-12))
+    return _chains(a, cross)
+

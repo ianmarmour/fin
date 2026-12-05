@@ -24,7 +24,7 @@ def ring_xz(center, a, b, n, phase=0.0):
 
 
 def loft(name, rings, mats, cap_start=None, cap_end=None,
-         cap_start_mat=None, cap_end_mat=None) -> Mesh:
+         cap_start_mat=None, cap_end_mat=None, weld_tol=1e-4) -> Mesh:
     """Skin a stack of closed rings (R, S, 3).
 
     mats: one material for all bands, or a list with one entry per band.
@@ -43,7 +43,7 @@ def loft(name, rings, mats, cap_start=None, cap_end=None,
     if cap_end is not None:
         c = m.add_verts(cap_end)[0]
         m.add_fan(c, idx[-1], cap_end_mat or last)
-    m.weld()
+    m.weld(tol=weld_tol)
     return m.orient_outward()
 
 
@@ -78,6 +78,49 @@ def swept_tube(name, spine, rx, rn, mat, segments=10) -> Mesh:
         rs.append(spine[i] + rx[i] * np.outer(np.sin(t), [1.0, 0, 0])
                   + rn[i] * np.outer(np.cos(t), nrm))
     return loft(name, rs, mat, cap_start=spine[0], cap_end=spine[-1])
+
+
+def path_tube(name, path, radii, mat, segments=10) -> Mesh:
+    """Round tube along any 3D path, rings square to it (arms held away
+    from the body, tails, horns).  Both ends are closed."""
+    path = np.asarray(path, float)
+    N = len(path)
+    t = np.arange(segments) * 2 * np.pi / segments
+    rs = []
+    for i in range(N):
+        tan = path[min(i + 1, N - 1)] - path[max(i - 1, 0)]
+        tan /= np.linalg.norm(tan)
+        ref = np.array([0.0, 0, 1]) if abs(tan[2]) < 0.9 else \
+            np.array([1.0, 0, 0])
+        u = np.cross(ref, tan)
+        u /= np.linalg.norm(u)
+        v = np.cross(tan, u)
+        rs.append(path[i] + radii[i] * (np.outer(np.cos(t), v)
+                                        + np.outer(np.sin(t), u)))
+    return loft(name, rs, mat, cap_start=path[0],
+                cap_end=path[-1]).orient_outward()
+
+
+def dome(name, center, radii, normal, cut, mat, segments=20,
+         rings=6) -> Mesh:
+    """The part of an ellipsoid on one side of a plane (caps, helmets, hair,
+    shells).  normal: plane normal in the ellipsoid's unit-sphere space,
+    pointing at the kept side; cut: the plane's distance from the centre in
+    that space (-1..1).  Closed underneath."""
+    n = np.asarray(normal, float)
+    n /= np.linalg.norm(n)
+    e1 = np.cross(n, [0.0, 0, 1])
+    e1 /= np.linalg.norm(e1)
+    e2 = np.cross(e1, n)
+    c, r = np.asarray(center, float), np.asarray(radii, float)
+    t = np.arange(segments) * 2 * np.pi / segments
+    phi_max = np.arccos(np.clip(cut, -1, 1))
+    rs = []
+    for phi in np.linspace(0, phi_max, rings + 1)[1:]:
+        rs.append(c + r * (np.cos(phi) * n + np.sin(phi) * (
+            np.outer(np.cos(t), e2) + np.outer(np.sin(t), e1))))
+    return loft(name, rs, mat, cap_start=c + r * n,
+                cap_end=c + r * n * cut).orient_outward()
 
 
 def tube(name, stations, mat, segments=12, cap_top=True, cap_bottom=True,
@@ -172,25 +215,33 @@ def cone_shell(name, grid, mat_fn, thickness, lining_mat) -> Mesh:
 
 
 def decal(name, center_xy, rx, ry, surface_z, mat, lift, dome,
-          segments=12) -> Mesh:
-    """A feature painted on a curved surface (eyes, mouths, emblems): an
+          segments=20) -> Mesh:
+    """A feature painted on a curved surface (eyes, mouths, highlights): an
     ellipse in the front view, projected onto z = surface_z(x, y), floated
-    `lift` above it and sealed with a skirt that dips back under the surface.
-    """
+    `lift` above it and closed underneath, inside the surface."""
     cx, cy = center_xy
     t = np.arange(segments) * 2 * np.pi / segments
-    m = Mesh(name)
     rings = []
-    for k, dz in ((1.08, -lift), (1.0, lift), (0.55, lift + dome * 0.7)):
+    for k, dz in ((0.9, -4 * lift), (1.0, -lift), (1.0, lift),
+                  (0.6, lift + dome * 0.7)):
         x = cx + k * rx * np.sin(t)
         y = cy + k * ry * np.cos(t)
         rings.append(np.stack([x, y, surface_z(x, y) + dz], 1))
-    idx = m.add_verts(np.array(rings).reshape(-1, 3)).reshape(3, segments)
-    m.add_grid(idx, mat, wrap=True)
-    c = m.add_verts([cx, cy, float(surface_z(np.array([cx]),
-                                             np.array([cy]))[0]) + lift + dome])[0]
-    m.add_fan(c, idx[-1], mat)
-    n = m.vertex_normals()
-    if n[c][2] < 0:
-        m.flip()
+    z0 = float(surface_z(np.array([cx]), np.array([cy]))[0])
+    m = loft(name, rings, mat, cap_start=(cx, cy, z0 - 4 * lift),
+             cap_end=(cx, cy, z0 + lift + dome))
     return m
+
+
+def lathe_z(name, center, profile, mats, segments=24) -> Mesh:
+    """Surface of revolution about the forward (Z) axis: buttons, brooches,
+    buckles, shields.  profile: [(radius, z offset), ...] from back to front;
+    mats: one material per band between consecutive profile rings.  Both
+    ends close on the axis."""
+    cx, cy, cz = center
+    t = np.arange(segments) * 2 * np.pi / segments
+    rings = [np.stack([cx + r * np.sin(t), cy + r * np.cos(t),
+                       np.full(segments, cz + dz)], 1) for r, dz in profile]
+    return loft(name, rings, mats,
+                cap_start=(cx, cy, cz + profile[0][1]),
+                cap_end=(cx, cy, cz + profile[-1][1]))
