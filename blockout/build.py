@@ -1,0 +1,88 @@
+"""Stage 3 - assemble: spec + image -> one skinned character."""
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from . import analyze as A
+from . import parts, rig
+from .mesh import Mesh
+from .views import SideView, origin_column
+
+
+@dataclass
+class Character:
+    name: str
+    mesh: Mesh
+    skeleton: rig.Skeleton
+    materials: dict                       # name -> linear-ish sRGB 0..1
+    outline: Mesh = None
+    part_reports: dict = field(default_factory=dict)
+    analysis: object = None
+    height: float = 1.0
+
+
+def load_spec(char_dir):
+    with open(os.path.join(char_dir, "character.json")) as f:
+        spec = json.load(f)
+    spec["_dir"] = char_dir
+    return spec
+
+
+def build(char_dir) -> Character:
+    spec = load_spec(char_dir)
+    a = A.analyze(os.path.join(char_dir, spec["image"]), spec["palette"])
+    skel = rig.Skeleton()
+    side_views = {}
+    for name, v in spec.get("views", {}).items():
+        va = A.analyze(os.path.join(char_dir, v["image"]), spec["palette"])
+        side_views[name] = SideView(
+            va, origin_column(va, v["origin_regions"]),
+            1 if v.get("facing", "right") == "right" else -1)
+    ctx = parts.Ctx(a, skel, side_views)
+    whole = Mesh(spec["name"])
+    outline = Mesh(spec["name"] + "_Outline")
+    reports = {}
+    ol = spec.get("outline", {})
+    ol_w = ol.get("width", 0.5) * a.ink_width
+    for p in spec["parts"]:
+        for m in parts.BUILDERS[p["type"]](ctx, p):
+            rep = m.report()
+            assert len(m.weights) == len(m.verts), m.name
+            reports[m.name] = rep
+            whole.extend(m)
+            if ol and p.get("outline", True):
+                outline.extend(m.hull(ol_w))
+    # image units -> metres
+    s = spec["height_m"] / (a.ground_y - a.top_y)
+    whole.verts *= s
+    outline.verts *= s
+    outline.weights = rig.normalize(outline.weights, 4)
+    for b in skel.bones.values():
+        b.head = b.head * s
+        if b.tail is not None:
+            b.tail = b.tail * s
+    skel.finalize(min_len=0.04 * spec["height_m"])
+    whole.weights = rig.normalize(whole.weights, 4)
+    for w in whole.weights:
+        for k in w:
+            assert k in skel.bones, f"weight to unknown bone {k}"
+    mats = {}
+    for name, c in a.material_colors.items():
+        mats[name] = np.asarray(c) / 255.0
+    for name, d in spec.get("derived_materials", {}).items():
+        if "color" in d:
+            mats[name] = A.hex_rgb(d["color"]) / 255.0
+        else:
+            mats[name] = mats[d["from"]] * d["scale"]
+    used = set(whole.mats)
+    missing = used - set(mats)
+    assert not missing, f"materials not defined: {missing}"
+    ch = Character(spec["name"], whole, skel,
+                   {k: mats[k] for k in mats if k in used},
+                   outline if ol else None, reports, a, spec["height_m"])
+    ch.outline_color = A.hex_rgb(ol.get("color", "#1a0707")) / 255.0
+    return ch

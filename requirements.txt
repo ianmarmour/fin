@@ -1,0 +1,6 @@
+numpy
+scipy
+pillow
+scikit-image
+bpy>=5.1
+pytest

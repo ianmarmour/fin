@@ -1,0 +1,491 @@
+{
+ "name": "HoodedMageSheet",
+ "image": "front.webp",
+ "height_m": 1.0,
+ "palette": {
+  "ink": [
+   "#1a0707",
+   "#1e080d"
+  ],
+  "red": [
+   "#d13f50",
+   "#bd3145",
+   "#981e31"
+  ],
+  "gold": [
+   "#ffb83e",
+   "#ffd06a",
+   "#e09a30"
+  ],
+  "skin": [
+   "#ffe9cc",
+   "#cf9f84"
+  ],
+  "purple": [
+   "#652d40",
+   "#5b2638",
+   "#4a1c2c"
+  ]
+ },
+ "derived_materials": {
+  "red_lining": {
+   "from": "red",
+   "scale": 0.62
+  },
+  "hood_lining": {
+   "color": "#2a0b12"
+  }
+ },
+ "outline": {
+  "width": 0.5,
+  "color": "#1a0707"
+ },
+ "parts": [
+  {
+   "type": "head",
+   "region": [
+    [
+     626,
+     537
+    ]
+   ],
+   "material": "skin",
+   "depth": 0.78,
+   "unoccluded_against": [
+    [
+     444,
+     489
+    ],
+    [
+     810,
+     485
+    ],
+    [
+     838,
+     571
+    ],
+    [
+     400,
+     566
+    ],
+    [
+     399,
+     513
+    ],
+    [
+     853,
+     512
+    ]
+   ],
+   "side_front_z": 0.198
+  },
+  {
+   "type": "eyes",
+   "outline": false,
+   "regions": [
+    [
+     557,
+     457
+    ],
+    [
+     697,
+     457
+    ]
+   ],
+   "material": "ink"
+  },
+  {
+   "type": "hood",
+   "shell": [
+    [
+     625,
+     160
+    ]
+   ],
+   "trim": [
+    [
+     625,
+     270
+    ]
+   ],
+   "inside": [
+    [
+     626,
+     537
+    ],
+    [
+     444,
+     489
+    ],
+    [
+     810,
+     485
+    ],
+    [
+     838,
+     571
+    ],
+    [
+     400,
+     566
+    ],
+    [
+     399,
+     513
+    ],
+    [
+     853,
+     512
+    ]
+   ],
+   "material": "red",
+   "trim_material": "gold",
+   "lining_material": "hood_lining",
+   "segments": 48,
+   "thickness": 0.07,
+   "ink_line": 0.55,
+   "ink_material": "ink",
+   "side": {
+    "rim_inner": [
+     [
+      0.5,
+      0.028
+     ],
+     [
+      0.557,
+      0.041
+     ],
+     [
+      0.624,
+      0.079
+     ],
+     [
+      0.69,
+      0.136
+     ],
+     [
+      0.76,
+      0.2
+     ],
+     [
+      0.795,
+      0.231
+     ]
+    ],
+    "rim_outer": [
+     [
+      0.5,
+      -0.03
+     ],
+     [
+      0.576,
+      -0.03
+     ],
+     [
+      0.662,
+      0.022
+     ],
+     [
+      0.757,
+      0.098
+     ],
+     [
+      0.843,
+      0.165
+     ]
+    ],
+    "front_top": [
+     [
+      0.833,
+      0.212
+     ],
+     [
+      0.89,
+      0.155
+     ],
+     [
+      0.948,
+      0.079
+     ],
+     [
+      0.986,
+      0.003
+     ],
+     [
+      1.0,
+      -0.054
+     ]
+    ],
+    "back": [
+     [
+      0.5,
+      -0.17
+     ],
+     [
+      0.519,
+      -0.188
+     ],
+     [
+      0.576,
+      -0.23
+     ],
+     [
+      0.662,
+      -0.24
+     ],
+     [
+      0.757,
+      -0.207
+     ],
+     [
+      0.881,
+      -0.159
+     ],
+     [
+      0.976,
+      -0.111
+     ],
+     [
+      1.0,
+      -0.054
+     ]
+    ],
+    "tip": {
+     "spine": [
+      [
+       0.93,
+       -0.1
+      ],
+      [
+       0.895,
+       -0.16
+      ],
+      [
+       0.85,
+       -0.22
+      ],
+      [
+       0.8,
+       -0.262
+      ],
+      [
+       0.762,
+       -0.283
+      ]
+     ],
+     "thickness": [
+      0.05,
+      0.062,
+      0.06,
+      0.052,
+      0.03
+     ],
+     "width": [
+      0.1,
+      0.125,
+      0.115,
+      0.09,
+      0.045
+     ]
+    }
+   }
+  },
+  {
+   "type": "scarf",
+   "regions": [
+    [
+     463,
+     636
+    ],
+    [
+     787,
+     639
+    ]
+   ],
+   "material": "red",
+   "side": {
+    "center_z": -0.014,
+    "half_depth": 0.088
+   }
+  },
+  {
+   "type": "brooch",
+   "region": [
+    652,
+    677
+   ],
+   "material": "gold",
+   "thickness": 0.36,
+   "side": {
+    "z": 0.157,
+    "half_thickness": 0.031
+   }
+  },
+  {
+   "type": "cape",
+   "cloth": [
+    [
+     443,
+     891
+    ],
+    [
+     808,
+     890
+    ]
+   ],
+   "trim": [
+    [
+     514,
+     1011
+    ],
+    [
+     737,
+     1011
+    ]
+   ],
+   "opening": [
+    [
+     626,
+     980
+    ]
+   ],
+   "material": "red",
+   "trim_material": "gold",
+   "lining_material": "red_lining",
+   "thickness": 0.03,
+   "rows": 7,
+   "columns": 10,
+   "chains": 4,
+   "ink_line": 0.55,
+   "ink_material": "ink",
+   "side_profile": [
+    [
+     0.13,
+     -0.221,
+     0.165
+    ],
+    [
+     0.38,
+     -0.15,
+     0.125
+    ],
+    [
+     0.42,
+     -0.135,
+     0.1
+    ],
+    [
+     0.475,
+     -0.1,
+     0.07
+    ]
+   ]
+  },
+  {
+   "type": "torso",
+   "region": [
+    626,
+    980
+   ],
+   "covers": [
+    [
+     513,
+     1110
+    ],
+    [
+     726,
+     1111
+    ]
+   ],
+   "material": "purple",
+   "joints": {
+    "Hips": 0.12,
+    "Spine": 0.34,
+    "Chest": 0.58
+   },
+   "side_profile": [
+    [
+     0.1,
+     -0.165,
+     0.155
+    ],
+    [
+     0.157,
+     -0.16,
+     0.152
+    ],
+    [
+     0.367,
+     -0.11,
+     0.108
+    ],
+    [
+     0.42,
+     -0.1,
+     0.085
+    ],
+    [
+     0.5,
+     -0.08,
+     0.05
+    ]
+   ]
+  },
+  {
+   "type": "legs",
+   "regions": [
+    [
+     513,
+     1110
+    ],
+    [
+     726,
+     1111
+    ]
+   ],
+   "material": "purple",
+   "socket": 0.45,
+   "joints": {
+    "knee": 0.42,
+    "ankle": 0.8
+   },
+   "side_profile": [
+    [
+     0.0,
+     -0.085,
+     0.112
+    ],
+    [
+     0.025,
+     -0.092,
+     0.122
+    ],
+    [
+     0.065,
+     -0.092,
+     0.12
+    ],
+    [
+     0.1,
+     -0.092,
+     0.096
+    ],
+    [
+     0.3,
+     -0.092,
+     0.093
+    ]
+   ]
+  },
+  {
+   "type": "arms",
+   "material": "purple",
+   "hand_material": "skin",
+   "radius": 0.48,
+   "shoulder_drop": 0.14,
+   "hand_height": 0.3,
+   "hand_out": 0.55
+  }
+ ],
+ "_comment": "Front + side model sheet. Widths are measured from front.webp. The side view was not available as a file, so every 'side*' entry below is a hand-traced profile of it (fractions of height: Y up from the ground, Z forward from the leg axis). Replace a traced profile with {\"view\": \"side\", \"regions\": [[x, y], ...]} once side.webp is in this folder."
+}

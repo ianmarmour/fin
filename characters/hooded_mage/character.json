@@ -1,0 +1,42 @@
+{
+  "name": "HoodedMage",
+  "image": "source.webp",
+  "height_m": 1.0,
+  "palette": {
+    "ink":    ["#1a0707", "#1e080d"],
+    "red":    ["#d13f50", "#bd3145", "#981e31"],
+    "gold":   ["#ffb83e", "#ffd06a", "#e09a30"],
+    "skin":   ["#ffe9cc", "#cf9f84"],
+    "purple": ["#652d40", "#5b2638", "#4a1c2c"]
+  },
+  "derived_materials": {
+    "red_lining":  {"from": "red", "scale": 0.62},
+    "hood_lining": {"color": "#2a0b12"}
+  },
+  "outline": {"width": 0.5, "color": "#1a0707"},
+  "parts": [
+    {"type": "head", "region": [[626, 537]], "material": "skin", "depth": 0.92,
+     "unoccluded_against": [[444, 489], [810, 485], [838, 571], [400, 566], [399, 513], [853, 512]]},
+    {"type": "eyes", "outline": false, "regions": [[557, 457], [697, 457]], "material": "ink"},
+    {"type": "hood", "shell": [[625, 160]], "trim": [[625, 270]],
+     "inside": [[626, 537], [444, 489], [810, 485], [838, 571], [400, 566], [399, 513], [853, 512]],
+     "material": "red", "trim_material": "gold", "lining_material": "hood_lining",
+     "segments": 48, "rim_z": 1.02, "widest_z": -0.05, "back_z": 1.4,
+     "thickness": 0.07, "trim_bevel": 0.35, "tip_lean": 0.3, "peak_sharpen": 1.6,
+     "ink_line": 0.55, "ink_material": "ink"},
+    {"type": "scarf", "regions": [[463, 636], [787, 639]], "material": "red", "depth": 0.85},
+    {"type": "brooch", "region": [652, 677], "material": "gold", "thickness": 0.36},
+    {"type": "cape", "cloth": [[443, 891], [808, 890]], "trim": [[514, 1011], [737, 1011]],
+     "opening": [[626, 980]], "material": "red", "trim_material": "gold",
+     "lining_material": "red_lining", "depth": 0.82, "thickness": 0.03,
+     "rows": 7, "columns": 10, "chains": 4,
+     "ink_line": 0.55, "ink_material": "ink"},
+    {"type": "torso", "region": [626, 980], "covers": [[513, 1110], [726, 1111]],
+     "material": "purple", "depth": 0.8,
+     "joints": {"Hips": 0.12, "Spine": 0.34, "Chest": 0.58}},
+    {"type": "legs", "regions": [[513, 1110], [726, 1111]], "material": "purple",
+     "depth": 1.0, "socket": 0.45, "joints": {"knee": 0.42, "ankle": 0.8}},
+    {"type": "arms", "material": "purple", "hand_material": "skin",
+     "radius": 0.48, "shoulder_drop": 0.14, "hand_height": 0.3, "hand_out": 0.55}
+  ]
+}
