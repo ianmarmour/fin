@@ -110,9 +110,10 @@ def walk(frame, skel, n=24):
 
     def flare(th, lvl, sg, k):
         push = max(0.0, fwd["Left" if sg > 0 else "Right"] * math.cos(th))
-        if lvl == 1:
-            return 3 + 8 * push + 3 * math.sin(2 * p - 0.4 - 0.8 * k)
-        return 5 + 14 * push + 8 * math.sin(2 * p - 1.1 - 0.8 * k)
+        # a travelling wave down each chain, bigger toward the hem
+        amp = (2.0, 4.5, 6.0)[min(lvl, 3) - 1]
+        return (2.5 + 7 * push) * (1.0, 0.8, 0.6)[min(lvl, 3) - 1] \
+            + amp * math.sin(2 * p - 0.3 - 0.7 * lvl - 0.8 * k)
     out.update(_cape(skel, flare))
     out["_lift"] = -drop
     return out
@@ -135,35 +136,42 @@ def idle(frame, skel, n=48):
     for side in ("Left", "Right"):
         out.update(leg_ik(skel, side, drop))
     out.update(_cape(skel, lambda th, lvl, sg, k:
-                     (1.5 if lvl == 1 else 3) * math.sin(2 * p - 0.6 * k)))
+                     (1.0, 1.8, 2.4)[min(lvl, 3) - 1]
+                     * math.sin(2 * p - 0.6 * k - 0.5 * lvl)))
     out["_lift"] = -drop
     return out
 
 
 def cast(frame, skel, n=48):
-    """Crouch, then both arms lift the cloak from underneath like wings."""
+    """Wind up in a crouch, then burst upward: the arms throw the cloak open
+    from underneath and the whole cape billows out and settles."""
     t = frame / n
-    e = _smooth(t / 0.3) * (1 - _smooth((t - 0.75) / 0.25))   # 0 -> 1 -> 0
-    crouch = 0.02 * math.sin(math.pi * min(t / 0.3, 1.0)) * (1 - e) \
-        + 0.006 * e
+    wind = _smooth(t / 0.25) * (1 - _smooth((t - 0.25) / 0.12))   # crouch
+    e = _smooth((t - 0.25) / 0.14) * (1 - _smooth((t - 0.7) / 0.3))  # burst
+    crouch = 0.03 * wind - 0.0 * e
     wob = math.sin(2 * math.pi * t * 3) * e
     out = {
-        "Spine": [(X, -4 * e)],
-        "Chest": [(X, -5 * e)],
-        "Head": [(X, -8 * e + 1.5 * wob)],
+        "Spine": [(X, 7 * wind - 5 * e)],
+        "Chest": [(X, 6 * wind - 6 * e)],
+        "Head": [(X, 8 * wind - 12 * e + 1.5 * wob)],
         "HoodTip": [(X, 10 * e)],
-        "HoodTip1": [(X, 8 * e + 3 * wob)],
-        "HoodTip2": [(X, 14 * e + 5 * wob)],
-        "HoodTip3": [(X, 16 * e + 7 * wob)],
+        "HoodTip1": [(X, -6 * wind + 10 * e + 3 * wob)],
+        "HoodTip2": [(X, -8 * wind + 16 * e + 5 * wob)],
+        "HoodTip3": [(X, -8 * wind + 18 * e + 7 * wob)],
     }
     for side, sg in (("Left", 1), ("Right", -1)):
         out.update(leg_ik(skel, side, crouch))
         out[f"{side}Shoulder"] = [(Z, sg * 10 * e)]
         out[f"{side}UpperArm"] = [(X, -8 * e), (Z, sg * (34 * e + 3 * wob))]
         out[f"{side}LowerArm"] = [(Z, sg * 12 * e)]
-    out.update(_cape(skel, lambda th, lvl, sg, k:
-                     (4 if lvl == 1 else 7) * e * max(0.0, math.sin(abs(th)))
-                     + 2 * wob))
+
+    def flare(th, lvl, sg, k):
+        lag = _smooth((t - 0.25 - 0.03 * lvl) / 0.14) \
+            * (1 - _smooth((t - 0.66 - 0.04 * lvl) / 0.3))
+        return (7, 10, 9)[min(lvl, 3) - 1] * lag \
+            - 2.5 * wind + (1.0, 2.0, 3.0)[min(lvl, 3) - 1] \
+            * math.sin(2 * math.pi * t * 3 - 0.8 * lvl - 0.5 * k) * lag
+    out.update(_cape(skel, flare))
     out["_lift"] = -crouch
     return out
 

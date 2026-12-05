@@ -130,7 +130,20 @@ def head(ctx, p):
         q = 1 - (np.asarray(x, float) / hw_) ** 2
         return cz + r[2] * hw_ / a * np.sqrt(np.clip(q, 0.02, 1))
     ctx.m["head"] = dict(center=c, radii=r, px=(cx, cy), surf=surf)
-    return [rig.rigid(m, "Head")]
+    out = [rig.rigid(m, "Head")]
+    cw = p.get("cowl")
+    if cw:
+        # the inner cowl: cloth wrapped round the head inside the hood,
+        # seen from the front as the band of colour beside the face
+        g = cw.get("grow", 1.18)
+        k = P.ellipsoid("cowl", (0, c[1] - cw.get("drop", 0.0) * b,
+                                 cz - cw.get("back", 0.4) * r[2]),
+                        (a * g, b * cw.get("height", 1.02),
+                         r[2] * cw.get("depth", 0.7)),
+                        cw["material"], cw.get("segments", 16),
+                        cw.get("rings", 8))
+        out.append(rig.rigid(k, "Head"))
+    return out
 
 
 @builder
@@ -175,6 +188,9 @@ def hood(ctx, p):
     _, T = radii(union & ~shell)
     _, O = radii(ndi.binary_opening(union & ~shell & ~trim,
                                     np.ones((5, 5), bool)))
+    sm = p.get("smooth", 0.0)             # soften pixel-traced corners
+    if sm:
+        S, T, O = (ndi.gaussian_filter1d(v, sm, mode="wrap") for v in (S, T, O))
     T = np.minimum(np.maximum(T, O), S)
     O = np.minimum(O, T)
 
@@ -252,8 +268,11 @@ def hood(ctx, p):
         front.append((ring(T, zT), mat))
     front.append((ring(O, zO), p["trim_material"]))
     deep = p.get("inner_material", lin)          # deeper inside the hood
-    front.append((ring(np.maximum(T - th, O * 0.98), zT - th), lin))
-    front.append((ring(S - th, np.full(n, zm)), lin))
+    wall = p.get("wall_materials", [deep, deep, deep])
+    R_in = np.maximum(T - th, O * 0.98)
+    front.append((ring(R_in, zT - th), lin))
+    front.append((ring(np.maximum(S - th, R_in + 1.0),
+                       np.minimum(zm, zT - 1.5 * th)), wall[0]))
     out = []
     if side and "stations" in side:
         # ---- the back of the hood and its floppy point are one surface: a
@@ -279,10 +298,13 @@ def hood(ctx, p):
         tipp = np.array([0, side["tip"][0] * ctx.H, side["tip"][1] * ctx.H])
         rings = [r for r, _ in sts[::-1]] + [r for r, _ in front]
         mats = [mat] * len(sts) + [m_ for _, m_ in front[1:]]
-        r1, c1 = station(side["stations"][0], 0.9, th)
-        r2, c2 = station(side["stations"][1], 0.82, th)
-        rings += [r1, r2]
-        mats += [lin, lin]
+        r1, c1 = station(side["stations"][0], p.get("wall_shrink0", 0.9), th)
+        # side walls of the cowl are in shadow; the back wall, next to the
+        # face, catches the purple the drawing shows there
+        r2, c2 = station(side["stations"][1], p.get("wall_shrink", 0.82), th)
+        r3, c2 = station(side["stations"][1], 0.5, th)
+        rings += [r1, r2, r3]
+        mats += wall[1:3] + [deep]
         m = P.loft("hood", rings, mats, cap_start=tipp,
                    cap_end=(0, c2[0], c2[1] + th), cap_end_mat=deep)
         cs = [np.array([0, c[0], c[1]]) for _, c in sts]
@@ -427,6 +449,11 @@ def scarf(ctx, p):
         r = r_side + f * (min(np.interp(xi, xs, rr), r_side * 1.25) - r_side)
         r *= 1 - f * p.get("pinch", 0.35) * (1 - float(
             rig.smoothstep(abs(x), 0, pinch_w)))
+        # two fat lobes either side of the clasp, a slimmer roll behind
+        lb = p.get("lobe", 0.0)
+        if lb:
+            dt = (abs(np.angle(np.exp(1j * t))) - np.radians(55)) / np.radians(40)
+            r *= 1 - 0.55 * lb + 1.1 * lb * np.exp(-dt * dt)
         path.append([x, y, zc + zd * np.cos(t)])
         rad.append(r)
     path, rad = np.array(path), np.array(rad)
@@ -544,13 +571,16 @@ def cape(ctx, p):
 
     def rho_at_y(y):
         return np.polyval(coef, y)
-    r_top = min(float(rho_at_y(y_top)), s["A"] * 0.9)
+    r_top = min(float(rho_at_y(y_top)), s["A"] * p.get("tuck", 0.8))
+
+    # the cape comes out from under the roll of the scarf: narrow while it
+    # is hidden, out to the drawn silhouette just below the roll
+    t_a = 0.45 * s["r"] / (y_top - hem_side)
+    t_b = t_a + p.get("shoulder", 0.13)
 
     def rho(t):                          # radius down the side generator
         y = y_top + t * (hem_side - y_top)
-        return np.where(t < 0.15,
-                        r_top + (rho_at_y(y) - r_top) * (t / 0.15),
-                        rho_at_y(y))
+        return r_top + (rho_at_y(y) - r_top) * rig.smoothstep(t, t_a, t_b)
     # front opening edge e(Y) and inner trim edge g(Y)
     yo, e = A.half_width_profile(opening, ax)
     Yo = ctx.Y(yo)
@@ -657,7 +687,11 @@ def cape(ctx, p):
             th = (k + 0.5) * np.pi / K
             names.append(f"Cape{chr(65 + k)}_{side}")
             angs.append(sgn * th)
-    t1, t2 = 0.14, 0.56
+    nlev = p.get("chain_bones", 3)
+    tj = np.linspace(0.1, 0.7, nlev)      # joints down each generator
+    # weight knots: Chest at the collar, then each bone fully owns the
+    # cloth a little below its own joint; smooth ramps in between
+    knots = np.concatenate([[0.03], tj + 0.6 * (tj[1] - tj[0])])
 
     def on_cape(th, t):
         r = float(rho(np.array(t)))
@@ -665,9 +699,10 @@ def cape(ctx, p):
         c, d = zspan(r, y)
         return np.array([r * np.sin(th), y, c + d * np.cos(th)])
     for nme, th in zip(names, angs):
-        ctx.skel.add(nme + "1", on_cape(th, t1), parent="Chest")
-        ctx.skel.add(nme + "2", on_cape(th, t2), parent=nme + "1",
-                     tail=on_cape(th, 1.0))
+        for q in range(nlev):
+            ctx.skel.add(f"{nme}{q + 1}", on_cape(th, tj[q]),
+                         parent=f"{nme}{q}" if q else "Chest",
+                         tail=on_cape(th, 1.0) if q == nlev - 1 else None)
     order = np.argsort(angs)
     sang = np.array(angs)[order]
     snames = [names[i] for i in order]
@@ -681,12 +716,20 @@ def cape(ctx, p):
         a0, a1 = sang[k - 1], sang[k]
         span = (a1 - a0) % (2 * np.pi)
         u = ((th - a0) % (2 * np.pi)) / span
-        f_ch = 1 - float(rig.smoothstep(t, 0.04, 0.34))
-        f2 = float(rig.smoothstep(t, 0.42, 0.74))
-        w = {"Chest": f_ch}
+        u = float(rig.smoothstep(u, 0, 1))
+        lev = np.zeros(nlev + 1)          # Chest, bone 1..n
+        q = int(np.clip(np.searchsorted(knots, t) - 1, -1, nlev))
+        if q < 0:
+            lev[0] = 1.0
+        elif q >= nlev:
+            lev[nlev] = 1.0
+        else:
+            f = float(rig.smoothstep(t, knots[q], knots[q + 1]))
+            lev[q], lev[q + 1] = 1 - f, f
+        w = {"Chest": lev[0]}
         for nm, au in ((snames[k - 1], 1 - u), (snames[k], u)):
-            w[nm + "1"] = (1 - f_ch) * (1 - f2) * au
-            w[nm + "2"] = (1 - f_ch) * f2 * au
+            for q in range(nlev):
+                w[f"{nm}{q + 1}"] = w.get(f"{nm}{q + 1}", 0.0) + lev[q + 1] * au
         wts.append({k_: v_ for k_, v_ in w.items() if v_ > 1e-4})
     m.weights = wts
     ctx.m["cape"] = dict(rho_at_y=rho_at_y, y_top=y_top, hem_side=hem_side,

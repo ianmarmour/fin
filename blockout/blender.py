@@ -58,7 +58,17 @@ def export_glb(ch, out_dir, sharp_angle=50.0):
     mat.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 1.0
     bsdf.inputs["Metallic"].default_value = 0.0
+    vcol = mat.node_tree.nodes.new("ShaderNodeVertexColor")
+    vcol.layer_name = "Shade"
+    mul = mat.node_tree.nodes.new("ShaderNodeMix")
+    mul.data_type, mul.blend_type = "RGBA", "MULTIPLY"
+    mul.inputs["Factor"].default_value = 1.0
+    mat.node_tree.links.new(tex.outputs["Color"], mul.inputs["A"])
+    mat.node_tree.links.new(vcol.outputs["Color"], mul.inputs["B"])
+    mat.node_tree.links.new(mul.outputs["Result"], bsdf.inputs["Base Color"])
     mat.use_backface_culling = True                # all parts are closed
+    flat = {n for n in names
+            if n == "outline" or max(cols[n]) < 0.2 or n in ch.unshaded}
 
     def make_object(mesh, name, sharp=True):
         me = bpy.data.meshes.new(name)
@@ -70,6 +80,15 @@ def export_glb(ch, out_dir, sharp_angle=50.0):
             u = ((names.index(m) + 0.5) * sw) / W
             for li in poly.loop_indices:
                 uv.data[li].uv = (u, 0.5)
+        # painted shading ships with the asset as vertex colour (COLOR_0),
+        # so an unlit engine material shows form the way the drawing does
+        shade = _painted_shade(mesh, flat, ch.shade, ch.soft_shaded)
+        ca = me.color_attributes.new("Shade", "FLOAT_COLOR", "CORNER")
+        for poly, tri_sh in zip(me.polygons, shade):
+            for li, c in zip(poly.loop_indices, tri_sh):
+                ca.data[li].color = (*c, 1.0)
+        me.color_attributes.active_color = ca
+        me.color_attributes.render_color_index = 0
         me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
         me.update()
         assert not me.validate(), f"{name}: Blender had to repair the mesh"
@@ -163,7 +182,8 @@ def export_glb(ch, out_dir, sharp_angle=50.0):
         export_materials="EXPORT", export_def_bones=False,
         export_optimize_animation_size=True,
         export_optimize_animation_keep_anim_armature=False,
-        export_image_format="AUTO")
+        export_image_format="AUTO", export_vertex_color="ACTIVE",
+        export_active_vertex_color_when_no_material=True)
     b1 = os.path.join(out_dir, ch.name + ".blend1")
     if os.path.exists(b1):
         os.remove(b1)
@@ -196,54 +216,55 @@ def _finish_glb(path):
     open(path, "wb").write(out)
 
 
+def _painted_shade(mesh, flat, shade, soft=(), light=(-0.35, 0.8, 0.5)):
+    """Per-corner multiplier: a soft two-tone ramp of the rest-pose normal
+    against a fixed key light (asset frame: +Y up, +Z forward), the way the
+    drawing paints the underside of each form darker.  Ink stays flat."""
+    L = np.array(light) / np.linalg.norm(light)
+    d = mesh.vertex_normals() @ L
+    k = np.clip((d + 0.45) / 0.6, 0, 1)
+    k = k * k * (3 - 2 * k)
+    sh = np.array(shade)
+    out = []
+    for f, m in zip(mesh.faces, mesh.mats):
+        if m in flat:
+            out.append([(1.0, 1.0, 1.0)] * len(f))
+        else:
+            s_ = sh + (1 - sh) * (0.5 + 0.5 * k[list(f)][:, None]
+                                  if m in soft else k[list(f)][:, None])
+            out.append([tuple(c) for c in s_])
+    return out
+
+
 # ------------------------------------------------------------------ render
-def _toon(mat, shade, light=(-0.5, 0.6, -0.62), threshold=0.12):
-    """Two-tone cel shading of the palette texture, evaluated in camera
-    space and emitted unlit: the look of the source art, noise-free.  Back
-    faces are culled, as a game engine would.  (Cycles' camera space looks
-    down +Z, so a light in front of the subject has negative z.)"""
+def _unlit(mat):
+    """Render exactly what ships: palette colour x baked vertex shade,
+    emitted unlit, back faces culled as a game engine would."""
     nt = mat.node_tree
     image = next(n for n in nt.nodes if n.type == "TEX_IMAGE").image
     nt.nodes.clear()
     tex = nt.nodes.new("ShaderNodeTexImage")
     tex.image = image
     tex.interpolation = "Closest"
+    vc = nt.nodes.new("ShaderNodeVertexColor")
     geo = nt.nodes.new("ShaderNodeNewGeometry")
-    xf = nt.nodes.new("ShaderNodeVectorTransform")
-    xf.vector_type, xf.convert_from, xf.convert_to = "NORMAL", "WORLD", "CAMERA"
-    dot = nt.nodes.new("ShaderNodeVectorMath")
-    dot.operation = "DOT_PRODUCT"
-    L = Vector(light).normalized()
-    dot.inputs[1].default_value = (L[0], L[1], L[2])
-    gt = nt.nodes.new("ShaderNodeMath")
-    gt.operation = "GREATER_THAN"
-    gt.inputs[1].default_value = threshold
-    dark = nt.nodes.new("ShaderNodeMix")
-    dark.data_type, dark.blend_type = "RGBA", "MULTIPLY"
-    dark.inputs["Factor"].default_value = 1.0
-    dark.inputs["B"].default_value = (*shade, 1)
-    mix = nt.nodes.new("ShaderNodeMix")
-    mix.data_type = "RGBA"
+    mul = nt.nodes.new("ShaderNodeMix")
+    mul.data_type, mul.blend_type = "RGBA", "MULTIPLY"
+    mul.inputs["Factor"].default_value = 1.0
     em = nt.nodes.new("ShaderNodeEmission")
     tr = nt.nodes.new("ShaderNodeBsdfTransparent")
     cull = nt.nodes.new("ShaderNodeMixShader")
     out = nt.nodes.new("ShaderNodeOutputMaterial")
-    nt.links.new(geo.outputs["Normal"], xf.inputs["Vector"])
-    nt.links.new(xf.outputs["Vector"], dot.inputs[0])
-    nt.links.new(dot.outputs["Value"], gt.inputs[0])
-    nt.links.new(tex.outputs["Color"], dark.inputs["A"])
-    nt.links.new(gt.outputs["Value"], mix.inputs["Factor"])
-    nt.links.new(dark.outputs["Result"], mix.inputs["A"])
-    nt.links.new(tex.outputs["Color"], mix.inputs["B"])
-    nt.links.new(mix.outputs["Result"], em.inputs["Color"])
+    nt.links.new(tex.outputs["Color"], mul.inputs["A"])
+    nt.links.new(vc.outputs["Color"], mul.inputs["B"])
+    nt.links.new(mul.outputs["Result"], em.inputs["Color"])
     nt.links.new(geo.outputs["Backfacing"], cull.inputs["Fac"])
     nt.links.new(em.outputs["Emission"], cull.inputs[1])
     nt.links.new(tr.outputs["BSDF"], cull.inputs[2])
     nt.links.new(cull.outputs["Shader"], out.inputs["Surface"])
 
 
-def open_for_render(glb, outline=True, res=720,
-                    shade=(0.80, 0.70, 0.78), samples=12):
+def open_for_render(glb, outline=True, res=720, samples=12):
     _reset()
     bpy.ops.import_scene.gltf(filepath=glb)
     scene = bpy.context.scene
@@ -257,7 +278,7 @@ def open_for_render(glb, outline=True, res=720,
             obj = o
         for mat in o.data.materials:
             if mat.name not in done:
-                _toon(mat, shade)
+                _unlit(mat)
                 done.add(mat.name)
     world = bpy.data.worlds.new("W")
     world.use_nodes = True

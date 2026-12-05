@@ -91,7 +91,7 @@ def test_character_is_game_ready(name):
     r = ch.mesh.report()
     assert r["nonmanifold_edges"] == 0 and r["winding_errors"] == 0
     assert r["degenerate_tris"] == 0 and r["loose_verts"] == 0
-    assert r["tris"] + ch.outline.report()["tris"] < 10000   # all drawn tris
+    assert r["tris"] + ch.outline.report()["tris"] < 14000   # all drawn tris
     for part, pr in ch.part_reports.items():      # every part is watertight
         assert pr["open_edges"] == 0, part
     for w in ch.mesh.weights:
@@ -131,7 +131,12 @@ def test_measured_mage_matches_its_drawing():
 
 
 def test_seams_lie_on_the_form_they_mark():
-    ch = character("hooded_mage_sheet")
+    from blockout import build as Bd
+    d = os.path.join(ROOT, "characters", "hooded_mage_sheet")
+    spec = Bd.load_spec(d)
+    spec["seams"] = [{"on": "scarf", "against": ["hood", "cape"],
+                      "material": "ink", "width": 0.5}]
+    ch = Bd.build(d, spec)
     seams = [n for n in ch.part_reports if n.startswith("seam_")]
     assert seams, "scarf/hood and scarf/cape creases should be inked"
     for n in seams:

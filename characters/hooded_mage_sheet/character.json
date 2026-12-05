@@ -58,7 +58,7 @@
     ]
    ],
    "material": "skin",
-   "depth": 0.78,
+   "depth": 0.88,
    "unoccluded_against": [
     [
      444,
@@ -86,10 +86,15 @@
     ]
    ],
    "side_front_z": 0.17,
-   "segments": 24,
-   "rings": 12,
+   "segments": 36,
+   "rings": 16,
    "adjust": {
     "width": 1.08
+   },
+   "cowl": {
+    "material": "purple",
+    "grow": 1.12,
+    "back": 0.4
    }
   },
   {
@@ -106,7 +111,7 @@
    ],
    "material": "ink",
    "outline": false,
-   "segments": 14
+   "segments": 24
   },
   {
    "type": "hood",
@@ -155,7 +160,7 @@
    "material": "red",
    "trim_material": "gold",
    "lining_material": "hood_lining",
-   "segments": 44,
+   "segments": 52,
    "thickness": 0.07,
    "ink_line": 0.55,
    "ink_material": "ink",
@@ -315,68 +320,87 @@
      },
      {
       "top": [
-       0.855,
-       -0.245
+       0.862,
+       -0.262
       ],
       "bottom": [
-       0.722,
-       -0.224
+       0.7,
+       -0.232
       ],
-      "width": 0.118,
+      "width": 0.128,
       "round": 1.0
      },
      {
       "top": [
-       0.825,
-       -0.287
+       0.83,
+       -0.315
       ],
       "bottom": [
-       0.7,
+       0.69,
        -0.262
       ],
-      "width": 0.108,
+      "width": 0.122,
       "round": 1.0
      },
      {
       "top": [
        0.775,
-       -0.318
+       -0.352
       ],
       "bottom": [
-       0.672,
-       -0.292
+       0.665,
+       -0.275
       ],
-      "width": 0.09,
+      "width": 0.116,
       "round": 1.0
      },
      {
       "top": [
-       0.718,
-       -0.33
+       0.71,
+       -0.362
       ],
       "bottom": [
-       0.652,
-       -0.308
+       0.635,
+       -0.283
       ],
-      "width": 0.062,
+      "width": 0.104,
+      "round": 1.0
+     },
+     {
+      "top": [
+       0.648,
+       -0.35
+      ],
+      "bottom": [
+       0.607,
+       -0.296
+      ],
+      "width": 0.07,
       "round": 1.0
      }
     ],
     "tip": [
-     0.668,
-     -0.326
+     0.592,
+     -0.322
     ],
     "tip_joints": [
      3,
      5,
-     6
+     7
     ]
    },
    "inner_material": "purple",
    "adjust": {
     "width": 1.07,
     "height": 0.93
-   }
+   },
+   "wall_materials": [
+    "hood_lining",
+    "hood_lining",
+    "hood_lining"
+   ],
+   "wall_shrink": 0.68,
+   "smooth": 1.0
   },
   {
    "type": "scarf",
@@ -402,7 +426,9 @@
     "to": 0.8,
     "angle": 30,
     "material": "ink"
-   }
+   },
+   "pinch": 0.2,
+   "lobe": 0.3
   },
   {
    "type": "brooch",
@@ -413,8 +439,8 @@
    "material": "gold",
    "thickness": 0.36,
    "side": {
-    "z": 0.126,
-    "half_thickness": 0.019
+    "z": 0.112,
+    "half_thickness": 0.014
    },
    "ink_material": "ink",
    "highlight_material": "highlight",
@@ -452,8 +478,8 @@
    "trim_material": "gold",
    "lining_material": "red_lining",
    "thickness": 0.03,
-   "rows": 7,
-   "columns": 10,
+   "rows": 10,
+   "columns": 12,
    "chains": 4,
    "ink_line": 0.55,
    "ink_material": "ink",
@@ -483,7 +509,9 @@
      -0.09,
      0.05
     ]
-   ]
+   ],
+   "tuck": 0.9,
+   "shoulder": 0.08
   },
   {
    "type": "torso",
@@ -585,11 +613,12 @@
   {
    "type": "arms",
    "material": "purple",
-   "hand_material": "skin",
+   "hand_material": "purple",
    "radius": 0.58,
-   "shoulder_drop": 0.14,
+   "shoulder_drop": 0.18,
    "hand_height": 0.3,
-   "hand_out": 0.55
+   "hand_out": 0.55,
+   "outline": false
   }
  ],
  "_comment": "Front + side model sheet. Widths are measured from front.webp. The side view was not available as a file, so every 'side*' entry below is a hand-traced profile of it (fractions of height: Y up from the ground, Z forward from the leg axis). Replace a traced profile with {\"view\": \"side\", \"regions\": [[x, y], ...]} once side.webp is in this folder.",
@@ -601,16 +630,5 @@
   "reach": 0.22,
   "strength": 1.0,
   "hang": 0.6
- },
- "seams": [
-  {
-   "on": "scarf",
-   "against": [
-    "hood",
-    "cape"
-   ],
-   "material": "ink",
-   "width": 0.5
-  }
- ]
+ }
 }

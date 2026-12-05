@@ -58,7 +58,7 @@
     ]
    ],
    "material": "skin",
-   "depth": 0.92,
+   "depth": 0.88,
    "unoccluded_against": [
     [
      444,
@@ -87,6 +87,13 @@
    ],
    "adjust": {
     "width": 1.08
+   },
+   "segments": 36,
+   "rings": 16,
+   "cowl": {
+    "material": "purple",
+    "grow": 1.12,
+    "back": 0.4
    }
   },
   {
@@ -103,7 +110,7 @@
    ],
    "material": "ink",
    "outline": false,
-   "segments": 14
+   "segments": 24
   },
   {
    "type": "hood",
@@ -152,7 +159,7 @@
    "material": "red",
    "trim_material": "gold",
    "lining_material": "hood_lining",
-   "segments": 44,
+   "segments": 52,
    "rim_z": 1.02,
    "widest_z": -0.05,
    "back_z": 1.4,
@@ -166,7 +173,14 @@
    "adjust": {
     "width": 1.07,
     "height": 0.93
-   }
+   },
+   "wall_materials": [
+    "hood_lining",
+    "hood_lining",
+    "hood_lining"
+   ],
+   "wall_shrink": 0.68,
+   "smooth": 1.0
   },
   {
    "type": "scarf",
@@ -236,11 +250,13 @@
    "lining_material": "red_lining",
    "depth": 0.82,
    "thickness": 0.03,
-   "rows": 7,
-   "columns": 10,
+   "rows": 10,
+   "columns": 12,
    "chains": 4,
    "ink_line": 0.55,
-   "ink_material": "ink"
+   "ink_material": "ink",
+   "tuck": 0.9,
+   "shoulder": 0.08
   },
   {
    "type": "torso",
@@ -290,11 +306,12 @@
   {
    "type": "arms",
    "material": "purple",
-   "hand_material": "skin",
+   "hand_material": "purple",
    "radius": 0.58,
-   "shoulder_drop": 0.14,
+   "shoulder_drop": 0.18,
    "hand_height": 0.3,
-   "hand_out": 0.55
+   "hand_out": 0.55,
+   "outline": false
   }
  ],
  "drape_over_arms": {
@@ -305,16 +322,5 @@
   "reach": 0.22,
   "strength": 1.0,
   "hang": 0.6
- },
- "seams": [
-  {
-   "on": "scarf",
-   "against": [
-    "hood",
-    "cape"
-   ],
-   "material": "ink",
-   "width": 0.5
-  }
- ]
+ }
 }

@@ -15,7 +15,7 @@ Output per character (`out/<Name>/`):
 
 | file | what |
 | --- | --- |
-| `<Name>.glb` | glTF 2.0, metres, +Y up, facing +Z. One skinned mesh + one baked ink-outline mesh, one material, one 8-px-per-swatch palette texture, humanoid skeleton, clips `Walk`, `Idle`, `Cast`. Material is `KHR_materials_unlit`, palette sampled NEAREST with no mip-maps, so engines show the flat colours as drawn |
+| `<Name>.glb` | glTF 2.0, metres, +Y up, facing +Z. One skinned mesh + one baked ink-outline mesh, one material, one 8-px-per-swatch palette texture, humanoid skeleton, clips `Walk`, `Idle`, `Cast`. Material is `KHR_materials_unlit`, palette sampled NEAREST with no mip-maps; the painted shading (darker undersides, as in the drawing) is baked into vertex colour (`COLOR_0`), so an engine shows the same picture as the renders here with no custom shader |
 | `<Name>.blend` | the same scene for editing |
 | `<Name>_LOD1.glb` | the same character from the same measurements with coarser loops and no ink geometry |
 | `<Name>.physics.json` | spring-bone chains (cape, hood tip) and body colliders, engine-neutral |
@@ -57,8 +57,9 @@ Output per character (`out/<Name>/`):
 
 `characters/hooded_mage_sheet` is the character this was built for.
 
-* 5.7k triangles + 4.2k outline triangles (LOD1: 3.5k, no outline), 41 bones,
-  1 material.
+* 7.4k triangles + 5.2k outline triangles (LOD1: 4.6k, no outline), 49 bones,
+  1 material. The cape hangs from eight three-bone chains; the hood's
+  lobe from a three-bone chain.
 * Art direction from the requester is recorded in the spec as `adjust`
   (face 8 % wider; hood 7 % wider and 7 % lower so it drapes). Without it
   the front view scores IoU 0.98 / colour 0.92 against the drawing (a test
@@ -84,11 +85,14 @@ character with no cape, visible arms and a side view measured from an image
 * The mage's arms are hidden by the cape in every drawing; they are
   inferred so the humanoid rig is complete, and the cape is weighted to
   drape over them.
-* No facial rig, no fingers, no LODs. Cloth is bone-driven; the physics
+* No facial rig, no fingers, one LOD. Cloth is bone-driven; the physics
   file describes spring chains and colliders but simulation is the
   engine's job.
 * Clips are procedural demonstrations of the rig, not hand animation. In
-  `Cast` the arms lift the cloak from underneath; they never leave it.
+  `Cast` is a crouch and a burst that throws the cloak open; the arms lift
+  it from underneath and never leave it.
 * UVs point at palette swatches. A painted texture would need an unwrap.
+* Shading is baked for the rest pose under one fixed key light; it does
+  not respond to scene lights (the material is unlit by design).
 * Likeness is measured from the front only; there is no side or back
   drawing on disk to measure against.

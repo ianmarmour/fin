@@ -9,35 +9,43 @@
    "chains": [
     [
      "CapeA_L1",
-     "CapeA_L2"
+     "CapeA_L2",
+     "CapeA_L3"
     ],
     [
      "CapeA_R1",
-     "CapeA_R2"
+     "CapeA_R2",
+     "CapeA_R3"
     ],
     [
      "CapeB_L1",
-     "CapeB_L2"
+     "CapeB_L2",
+     "CapeB_L3"
     ],
     [
      "CapeB_R1",
-     "CapeB_R2"
+     "CapeB_R2",
+     "CapeB_R3"
     ],
     [
      "CapeC_L1",
-     "CapeC_L2"
+     "CapeC_L2",
+     "CapeC_L3"
     ],
     [
      "CapeC_R1",
-     "CapeC_R2"
+     "CapeC_R2",
+     "CapeC_R3"
     ],
     [
      "CapeD_L1",
-     "CapeD_L2"
+     "CapeD_L2",
+     "CapeD_L3"
     ],
     [
      "CapeD_R1",
-     "CapeD_R2"
+     "CapeD_R2",
+     "CapeD_R3"
     ]
    ],
    "stiffness": 0.35,
@@ -67,14 +75,14 @@
    "head": [
     0.0,
     0.5102,
-    0.0161
+    0.0095
    ],
    "tail": [
     0.0,
     0.7708,
-    0.0161
+    0.0095
    ],
-   "radius": 0.1742
+   "radius": 0.1594
   },
   {
    "bone": "Chest",
@@ -89,7 +97,7 @@
     0.4382,
     -0.0092
    ],
-   "radius": 0.1418
+   "radius": 0.137
   },
   {
    "bone": "Spine",
@@ -185,31 +193,31 @@
    "bone": "LeftLowerArm",
    "shape": "capsule",
    "head": [
-    0.1167,
-    0.3139,
-    -0.004
+    0.1183,
+    0.3073,
+    -0.0024
    ],
    "tail": [
     0.1391,
     0.2362,
-    -0.004
+    -0.0024
    ],
-   "radius": 0.1066
+   "radius": 0.1114
   },
   {
    "bone": "RightLowerArm",
    "shape": "capsule",
    "head": [
-    -0.1167,
-    0.3139,
-    -0.004
+    -0.1183,
+    0.3073,
+    -0.0024
    ],
    "tail": [
     -0.1391,
     0.2362,
-    -0.004
+    -0.0024
    ],
-   "radius": 0.1066
+   "radius": 0.1114
   },
   {
    "bone": "LeftHand",
@@ -217,12 +225,12 @@
    "head": [
     0.1391,
     0.2362,
-    -0.004
+    -0.0024
    ],
    "tail": [
-    0.1601,
+    0.1604,
     0.1638,
-    -0.004
+    -0.0024
    ],
    "radius": 0.0317
   },
@@ -232,12 +240,12 @@
    "head": [
     -0.1391,
     0.2362,
-    -0.004
+    -0.0024
    ],
    "tail": [
-    -0.1601,
+    -0.1604,
     0.1638,
-    -0.004
+    -0.0024
    ],
    "radius": 0.0317
   }

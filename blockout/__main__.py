@@ -81,6 +81,10 @@ def main():
         "mesh_checks": {k: rep[k] for k in (
             "nonmanifold_edges", "winding_errors", "degenerate_tris",
             "loose_verts", "open_edges")},
+        "outline_mesh": ({k: v for k, v in ch.outline.report().items()
+                          if k in ("tris", "verts", "open_edges",
+                                   "nonmanifold_edges")}
+                         if ch.outline else None),
         "parts": ch.part_reports,
         "glb_bytes": os.path.getsize(glb),
     }

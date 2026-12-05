@@ -9,35 +9,43 @@
    "chains": [
     [
      "CapeA_L1",
-     "CapeA_L2"
+     "CapeA_L2",
+     "CapeA_L3"
     ],
     [
      "CapeA_R1",
-     "CapeA_R2"
+     "CapeA_R2",
+     "CapeA_R3"
     ],
     [
      "CapeB_L1",
-     "CapeB_L2"
+     "CapeB_L2",
+     "CapeB_L3"
     ],
     [
      "CapeB_R1",
-     "CapeB_R2"
+     "CapeB_R2",
+     "CapeB_R3"
     ],
     [
      "CapeC_L1",
-     "CapeC_L2"
+     "CapeC_L2",
+     "CapeC_L3"
     ],
     [
      "CapeC_R1",
-     "CapeC_R2"
+     "CapeC_R2",
+     "CapeC_R3"
     ],
     [
      "CapeD_L1",
-     "CapeD_L2"
+     "CapeD_L2",
+     "CapeD_L3"
     ],
     [
      "CapeD_R1",
-     "CapeD_R2"
+     "CapeD_R2",
+     "CapeD_R3"
     ]
    ],
    "stiffness": 0.35,
@@ -72,7 +80,7 @@
     0.7708,
     0.0
    ],
-   "radius": 0.1619
+   "radius": 0.1459
   },
   {
    "bone": "Chest",
@@ -87,7 +95,7 @@
     0.4382,
     0.0
    ],
-   "radius": 0.142
+   "radius": 0.1471
   },
   {
    "bone": "Spine",
@@ -183,8 +191,8 @@
    "bone": "LeftLowerArm",
    "shape": "capsule",
    "head": [
-    0.1167,
-    0.3139,
+    0.1183,
+    0.3073,
     0.0
    ],
    "tail": [
@@ -192,14 +200,14 @@
     0.2362,
     0.0
    ],
-   "radius": 0.1113
+   "radius": 0.1158
   },
   {
    "bone": "RightLowerArm",
    "shape": "capsule",
    "head": [
-    -0.1167,
-    0.3139,
+    -0.1183,
+    0.3073,
     0.0
    ],
    "tail": [
@@ -207,7 +215,7 @@
     0.2362,
     0.0
    ],
-   "radius": 0.1113
+   "radius": 0.1158
   },
   {
    "bone": "LeftHand",
@@ -218,7 +226,7 @@
     0.0
    ],
    "tail": [
-    0.1601,
+    0.1604,
     0.1638,
     0.0
    ],
@@ -233,7 +241,7 @@
     0.0
    ],
    "tail": [
-    -0.1601,
+    -0.1604,
     0.1638,
     0.0
    ],

@@ -1,12 +1,12 @@
 {
  "name": "HoodedMageSheet",
- "height_m": 0.9749,
+ "height_m": 0.9701,
  "drawn_height_m": 1.0,
- "triangles": 5746,
- "outline_triangles": 4222,
- "total_triangles": 9968,
- "lod1_triangles": 3482,
- "vertices": 2907,
+ "triangles": 7434,
+ "outline_triangles": 5202,
+ "total_triangles": 12636,
+ "lod1_triangles": 4626,
+ "vertices": 3751,
  "materials": 1,
  "palette": [
   "gold",
@@ -30,20 +30,28 @@
   "HoodTip3",
   "CapeA_L1",
   "CapeA_L2",
+  "CapeA_L3",
   "CapeB_L1",
   "CapeB_L2",
+  "CapeB_L3",
   "CapeC_L1",
   "CapeC_L2",
+  "CapeC_L3",
   "CapeD_L1",
   "CapeD_L2",
+  "CapeD_L3",
   "CapeA_R1",
   "CapeA_R2",
+  "CapeA_R3",
   "CapeB_R1",
   "CapeB_R2",
+  "CapeB_R3",
   "CapeC_R1",
   "CapeC_R2",
+  "CapeC_R3",
   "CapeD_R1",
   "CapeD_R2",
+  "CapeD_R3",
   "LeftUpperLeg",
   "LeftLowerLeg",
   "LeftFoot",
@@ -68,8 +76,8 @@
  },
  "max_influences": 4,
  "likeness_front": {
-  "silhouette_iou": 0.9529737582856624,
-  "colour_match": 0.8872560359417043
+  "silhouette_iou": 0.954053341335443,
+  "colour_match": 0.8936992439092691
  },
  "lowest_point_per_clip_m": {
   "Walk": -0.0013,
@@ -77,9 +85,9 @@
   "Cast": 0.0
  },
  "limb_inside_cloth_per_clip_m": {
-  "Walk": 0.0239,
-  "Idle": 0.0243,
-  "Cast": 0.0126
+  "Walk": 0.0116,
+  "Idle": 0.0134,
+  "Cast": 0.0134
  },
  "mesh_checks": {
   "nonmanifold_edges": 0,
@@ -88,50 +96,67 @@
   "loose_verts": 0,
   "open_edges": 0
  },
+ "outline_mesh": {
+  "verts": 2702,
+  "tris": 5202,
+  "open_edges": 174,
+  "nonmanifold_edges": 0
+ },
  "parts": {
   "head": {
-   "verts": 266,
-   "faces": 288,
-   "tris": 528,
+   "verts": 542,
+   "faces": 576,
+   "tris": 1080,
    "open_edges": 0,
    "nonmanifold_edges": 0,
    "winding_errors": 0,
    "degenerate_tris": 0,
    "loose_verts": 0,
-   "quads": 240
+   "quads": 504
+  },
+  "cowl": {
+   "verts": 114,
+   "faces": 128,
+   "tris": 224,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "winding_errors": 0,
+   "degenerate_tris": 0,
+   "loose_verts": 0,
+   "quads": 96
   },
   "eye0": {
-   "verts": 58,
-   "faces": 70,
-   "tris": 112,
+   "verts": 98,
+   "faces": 120,
+   "tris": 192,
    "open_edges": 0,
    "nonmanifold_edges": 0,
    "winding_errors": 0,
    "degenerate_tris": 0,
    "loose_verts": 0,
-   "quads": 42
+   "quads": 72
   },
   "eye1": {
-   "verts": 58,
-   "faces": 70,
-   "tris": 112,
+   "verts": 98,
+   "faces": 120,
+   "tris": 192,
    "open_edges": 0,
    "nonmanifold_edges": 0,
    "winding_errors": 0,
    "degenerate_tris": 0,
    "loose_verts": 0,
-   "quads": 42
+   "quads": 72
   },
   "hood": {
-   "verts": 771,
-   "faces": 814,
-   "tris": 1538,
+   "verts": 1023,
+   "faces": 1074,
+   "tris": 2042,
    "open_edges": 0,
    "nonmanifold_edges": 0,
    "winding_errors": 0,
    "degenerate_tris": 0,
    "loose_verts": 0,
-   "quads": 724
+   "quads": 968
   },
   "scarf": {
    "verts": 240,
@@ -167,15 +192,15 @@
    "quads": 30
   },
   "cape": {
-   "verts": 410,
-   "faces": 410,
-   "tris": 820,
+   "verts": 642,
+   "faces": 642,
+   "tris": 1284,
    "open_edges": 0,
    "nonmanifold_edges": 0,
    "winding_errors": 0,
    "degenerate_tris": 0,
    "loose_verts": 0,
-   "quads": 410
+   "quads": 642
   },
   "torso": {
    "verts": 114,
@@ -265,6 +290,17 @@
    "loose_verts": 0,
    "quads": 87
   },
+  "hood_underline_1": {
+   "verts": 19,
+   "faces": 21,
+   "tris": 36,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "winding_errors": 0,
+   "degenerate_tris": 0,
+   "loose_verts": 0,
+   "quads": 15
+  },
   "scarf_crease_L_0": {
    "verts": 23,
    "faces": 24,
@@ -286,29 +322,7 @@
    "degenerate_tris": 0,
    "loose_verts": 0,
    "quads": 18
-  },
-  "seam_scarf_hood_0": {
-   "verts": 61,
-   "faces": 63,
-   "tris": 120,
-   "open_edges": 0,
-   "nonmanifold_edges": 0,
-   "winding_errors": 0,
-   "degenerate_tris": 0,
-   "loose_verts": 0,
-   "quads": 57
-  },
-  "seam_scarf_cape_0": {
-   "verts": 68,
-   "faces": 69,
-   "tris": 132,
-   "open_edges": 0,
-   "nonmanifold_edges": 0,
-   "winding_errors": 0,
-   "degenerate_tris": 0,
-   "loose_verts": 0,
-   "quads": 63
   }
  },
- "glb_bytes": 480744
+ "glb_bytes": 649392
 }

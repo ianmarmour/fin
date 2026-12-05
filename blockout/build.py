@@ -113,5 +113,9 @@ def build(char_dir, spec=None) -> Character:
                    outline if ol and not spec.get("lod") else None, reports, a,
                    spec["height_m"])
     ch.part_slices = slices
+    sh = spec.get("shading", {})
+    ch.shade = tuple(sh.get("shadow", (0.80, 0.70, 0.78)))
+    ch.unshaded = set(sh.get("flat", ("highlight",)))
+    ch.soft_shaded = set(sh.get("soft", ("skin",)))
     ch.outline_color = A.hex_rgb(ol.get("color", "#1a0707")) / 255.0
     return ch

@@ -64,6 +64,12 @@
   "loose_verts": 0,
   "open_edges": 0
  },
+ "outline_mesh": {
+  "verts": 1178,
+  "tris": 2320,
+  "open_edges": 0,
+  "nonmanifold_edges": 0
+ },
  "parts": {
   "head": {
    "verts": 182,
@@ -187,5 +193,5 @@
    "quads": 40
   }
  },
- "glb_bytes": 213476
+ "glb_bytes": 235972
 }
